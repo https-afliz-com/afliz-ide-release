@@ -32,10 +32,10 @@
     "export:public": "node scripts/export-public.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0",
+    "@playwright/test": "^1.66.0",
     "concurrently": "^9.0.0",
     "typescript": "^5.6.0",
-    "@tauri-apps/cli": "^2.12.2",
+    "@tauri-apps/cli": "^2.13.1",
     "cross-env": "^7.0.3"
   },
   "engines": {
