@@ -1,0 +1,17 @@
+{
+  "name": "@koy/api-tests",
+  "version": "2.9.0",
+  "license": "BUSL-1.1",
+  "private": true,
+  "description": "API tests of the KOY gateway (the Rust binary, target/debug/koy-gateway): every endpoint, end to end",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@koy/shared": "*",
+    "@types/node": "^22.0.0",
+    "vitest": "^4.1.12",
+    "yaml": "^2.6.0"
+  }
+}

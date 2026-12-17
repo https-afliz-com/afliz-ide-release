@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "KOY AI Router: the limits KOY plans with before each model call. The first row whose provider type and",
+    "model pattern (a regex on the provider's model id) match wins. Cautious free-tier starting values: providers change",
+    "these per account, tier and model, and the remaining limits a provider returns in its response headers",
+    "(x-ratelimit-*, anthropic-ratelimit-*) always take precedence while they are fresh.",
+    "`verified` lists the fields checked against the provider's published limits; every other number is UNVERIFIED.",
+    "contextWindow is in tokens; rpm/tpm per minute, rpd/tpd per day; null = no limit KOY knows of."
+  ],
+  "rows": [
+    { "provider": "afliz-router", "model": ".*", "contextWindow": 131072, "rpm": 20, "tpm": null, "rpd": null, "tpd": null, "verified": [], "note": "Afliz AI Router (cloud, office LLM): the plan's allowance is enforced by the router itself and reported in Connections. UNVERIFIED." },
+    { "provider": "afliz-shared", "model": ".*", "contextWindow": 32768, "rpm": 30, "tpm": null, "rpd": null, "tpd": null, "verified": [], "note": "Models an organization shares through the account portal (part of Afliz AI Router). UNVERIFIED." },
+    { "provider": "groq", "model": ".*", "contextWindow": 131072, "rpm": 30, "tpm": 8000, "rpd": 1000, "tpd": 200000, "verified": ["rpm", "tpd"], "note": "Groq free tier. rpm and tpd are the owner's figures for the free key; tpm and rpd are unverified guesses." },
+    { "provider": "google", "model": "lite", "contextWindow": 1048576, "rpm": 15, "tpm": 250000, "rpd": 1000, "tpd": null, "verified": [], "note": "Gemini Flash-Lite free tier. UNVERIFIED." },
+    { "provider": "google", "model": "flash", "contextWindow": 1048576, "rpm": 10, "tpm": 250000, "rpd": 250, "tpd": null, "verified": [], "note": "Gemini Flash free tier (returned 503s on a free key in e2e testing). UNVERIFIED." },
+    { "provider": "google", "model": ".*", "contextWindow": 1048576, "rpm": 5, "tpm": 125000, "rpd": 100, "tpd": null, "verified": [], "note": "Gemini Pro-class free tier. UNVERIFIED." },
+    { "provider": "anthropic", "model": ".*", "contextWindow": 200000, "rpm": 50, "tpm": 30000, "rpd": null, "tpd": null, "verified": [], "note": "Anthropic API tier 1. UNVERIFIED." },
+    { "provider": "openai", "model": ".*", "contextWindow": 128000, "rpm": 500, "tpm": 30000, "rpd": null, "tpd": null, "verified": [], "note": "OpenAI tier 1. UNVERIFIED (context window kept at 128K to be safe)." },
+    { "provider": "deepseek", "model": ".*", "contextWindow": 64000, "rpm": 60, "tpm": null, "rpd": null, "tpd": null, "verified": [], "note": "DeepSeek publishes no fixed rate limit. UNVERIFIED." },
+    { "provider": "claude-code", "model": ".*", "contextWindow": 200000, "rpm": 10, "tpm": null, "rpd": 400, "tpd": null, "verified": [], "note": "Claude plan through the Claude Code CLI: usage windows, not published per-minute limits. UNVERIFIED, deliberately low." },
+    { "provider": "azure", "model": ".*", "contextWindow": 128000, "rpm": 60, "tpm": 60000, "rpd": null, "tpd": null, "verified": [], "note": "Depends on the deployment's quota. UNVERIFIED." },
+    { "provider": "bedrock", "model": ".*", "contextWindow": 200000, "rpm": 50, "tpm": 40000, "rpd": null, "tpd": null, "verified": [], "note": "Depends on the account's quota. UNVERIFIED." },
+    { "provider": "ollama", "model": ".*", "contextWindow": 16384, "rpm": null, "tpm": null, "rpd": null, "tpd": null, "verified": [], "note": "Local: no rate limits. KOY asks Ollama for an 8K or 16K context." },
+    { "provider": "lmstudio", "model": ".*", "contextWindow": 16384, "rpm": null, "tpm": null, "rpd": null, "tpd": null, "verified": [], "note": "Local: no rate limits; the loaded context length is unknown, 16K assumed." },
+    { "provider": "mlx", "model": ".*", "contextWindow": 16384, "rpm": null, "tpm": null, "rpd": null, "tpd": null, "verified": [], "note": "Local: no rate limits; mlx_lm.server does not report its context length, 16K assumed." },
+    { "provider": "custom", "model": ".*", "contextWindow": 32768, "rpm": 30, "tpm": null, "rpd": null, "tpd": null, "verified": [], "note": "Any OpenAI-compatible server. UNVERIFIED." },
+    { "provider": "*", "model": ".*", "contextWindow": 32768, "rpm": 30, "tpm": null, "rpd": null, "tpd": null, "verified": [], "note": "Anything else. UNVERIFIED." }
+  ]
+}

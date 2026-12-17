@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>KOY · Weekly GitHub report (mockup)</title>
+<!-- Mockup of the weekly report KOY's GitHub Agent sends. Charts and one diagram; the details stay on GitHub, one click
+     away (every tile, chart title and diagram box links there). Email-safe: tables and sized blocks, no scripts, no SVG,
+     no images, no web fonts. Every number is sample data. Generated: KOY fills {{org}}, {{repo}}, {{week}}. -->
+<style>
+  body{margin:0;background:#f6f2ee;color:#201c1a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45}
+  a{color:#A8433D;text-decoration:none}
+  .wrap{padding:24px 0}
+  .card{width:680px;max-width:100%;margin:0 auto;background:#fff;border:1px solid rgba(20,15,10,.09);border-radius:8px;border-collapse:separate}
+  .pad{padding:18px 28px}
+  .banner{background:#fbf3e6;border-bottom:1px solid rgba(20,15,10,.09);color:#5c5551;font-size:12px;padding:8px 28px;border-radius:8px 8px 0 0}
+  .brand{font-weight:700;color:#A8433D;letter-spacing:.04em;font-size:13px}
+  h1{font-size:20px;margin:0 0 2px;font-weight:600}
+  h2{font-size:15px;margin:0;font-weight:600}
+  .hd{width:100%;margin:0 0 12px} .hd td{vertical-align:baseline} .hd .go{text-align:right;font-size:12px;white-space:nowrap}
+  .sub{font-size:12px;color:#5c5551;margin-top:2px}
+  .muted{color:#756d67} .small{font-size:12px}
+  hr{border:0;border-top:1px solid rgba(20,15,10,.09);margin:0}
+  .tiles{width:100%;border-collapse:separate;border-spacing:8px;margin:-8px}
+  .tile{background:#f2ede8;border-radius:6px;width:33%;vertical-align:top}
+  .tl{display:block;padding:10px 12px;color:#201c1a}
+  .tile .k{font-size:12px;color:#5c5551} .tile .v{font-size:26px;font-weight:600;line-height:1.15} .tile .d{font-size:12px;color:#5c5551}
+  .st{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:9px;white-space:nowrap}
+  .crit{background:rgba(220,60,61,.12);color:#a3271f} .warn{background:rgba(251,179,21,.2);color:#7d520a}
+  .ok{background:rgba(10,172,35,.12);color:#17704c} .na{background:#e7e0d9;color:#5c5551}
+  .chart{width:100%;border-top:0} .chart .grp{border-bottom:1px solid rgba(20,15,10,.18);padding:0 4px;height:112px}
+  .bar{width:14px;border-radius:3px 3px 0 0} .val{font-size:10px;color:#5c5551;text-align:center;line-height:12px}
+  .xl{font-size:11px;color:#756d67;text-align:center;padding-top:4px} .xl.now{color:#201c1a;font-weight:600}
+  .legend{font-size:12px;color:#5c5551;margin:0 0 6px} .lg{margin-right:14px;white-space:nowrap}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  .hchart{width:100%} .hl{width:96px;font-size:12px;color:#5c5551;padding:3px 8px 3px 0;white-space:nowrap}
+  .ht{padding:3px 0} .hbar{height:12px;border-radius:0 3px 3px 0} .hzero{height:12px;border-left:1px solid rgba(20,15,10,.18)}
+  .hv{width:110px;font-size:12px;padding-left:8px;white-space:nowrap}
+  .two{width:100%} .two>tbody>tr>td{width:50%;vertical-align:top} .two .l{padding-right:14px} .two .r{padding-left:14px;border-left:1px solid rgba(20,15,10,.09)}
+  .flow{width:100%} .src{background:#f2ede8;border-radius:6px;padding:12px;width:150px;vertical-align:middle}
+  .src .v{font-size:26px;font-weight:600;line-height:1.1} .agent{vertical-align:middle;text-align:center;width:120px}
+  .agent div{border:1.5px solid #A8433D;color:#A8433D;border-radius:18px;padding:6px 8px;font-weight:600;font-size:12px}
+  .arr{color:#756d67;font-size:18px;text-align:center;width:22px;vertical-align:middle}
+  .darrow{color:#756d67;width:18px;font-size:14px;vertical-align:top;padding-top:3px}
+  .dbox{padding:3px 0 7px;font-size:13px} .dtrack{background:#f2ede8;border-radius:3px;height:8px;margin-top:4px}
+  .dfill{height:8px;border-radius:3px} .dnum{width:28px;text-align:right;font-weight:600;font-size:15px;vertical-align:top}
+  .need{padding:6px 0;border-bottom:1px solid rgba(20,15,10,.09);font-size:13px}
+  .meters{width:100%} .ml{width:130px;font-size:13px;padding:5px 8px 5px 0} .mt{padding:5px 0}
+  .mtrack{background:#f2ede8;border-radius:4px;height:10px} .mfill{background:#257de0;border-radius:4px;height:10px}
+  .mv{width:190px;font-size:12px;color:#5c5551;padding-left:10px;white-space:nowrap}
+  .foot{font-size:12px;color:#756d67;padding:16px 28px 22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<table class="card" role="presentation" cellpadding="0" cellspacing="0">
+<tr><td class="banner">Mockup · sample data · every title, tile and box opens the details on GitHub</td></tr>
+
+<tr><td class="pad">
+  <div class="brand">KOY · GITHUB AGENT</div>
+  <h1>Weekly GitHub report</h1>
+  <div class="muted"><a href="https://github.com/your-org/koy-ide">your-org/koy-ide</a> · Mon 30 Nov – Sun 6 Dec 2026 · GitHub Free</div>
+</td></tr>
+<tr><td><hr></td></tr>
+
+<tr><td class="pad">
+  <table class="tiles" role="presentation"><tr>
+    <td class="tile"><a href="https://github.com/your-org/koy-ide/issues" class="tl"><div class="k">Open issues ›</div><div class="v">23</div><div class="d">▲ 4 this week</div></a></td>
+    <td class="tile"><a href="https://github.com/your-org/koy-ide/pulls?q=is%3Apr+is%3Aopen+sort%3Aupdated-asc" class="tl"><div class="k">Open pull requests ›</div><div class="v">7</div><div class="d"><span class="st warn">▲ 3 stale</span></div></a></td>
+    <td class="tile"><a href="https://github.com/your-org/koy-ide/pulls?q=is%3Apr+is%3Amerged+merged%3A2026-11-30..2026-12-06" class="tl"><div class="k">Merged ›</div><div class="v">11</div><div class="d">▲ 3 vs last week</div></a></td>
+  </tr><tr>
+    <td class="tile"><a href="https://github.com/your-org/koy-ide/security/dependabot" class="tl"><div class="k">Dependabot alerts ›</div><div class="v">5</div><div class="d"><span class="st crit">● 1 critical</span></div></a></td>
+    <td class="tile"><a href="https://github.com/your-org/koy-ide/security/code-scanning" class="tl"><div class="k">Code scanning ›</div><div class="v">—</div><div class="d"><span class="st na">○ not on Free</span></div></a></td>
+    <td class="tile"><a href="https://github.com/organizations/your-org/settings/billing" class="tl"><div class="k">Paid spend ›</div><div class="v">$0</div><div class="d"><span class="st ok">✓ no charges</span></div></a></td>
+  </tr></table>
+</td></tr>
+<tr><td><hr></td></tr>
+
+<tr><td class="pad">
+  <table class="hd" role="presentation"><tr><td><h2>Where this week’s work went</h2><div class="sub">14 new items, triaged by the GitHub Agent</div></td></tr></table>
+  <table class="flow" role="presentation" cellpadding="0" cellspacing="0"><tr>
+    <td class="src"><a href="https://github.com/your-org/koy-ide/issues?q=created%3A2026-11-30..2026-12-06" style="color:#201c1a"><div class="v">14</div><div class="small muted">new this week</div><div class="small">9 issues › <br>5 alerts ›</div></a></td>
+    <td class="arr">→</td>
+    <td class="agent"><div>GitHub Agent<br><span style="font-weight:400">triage</span></div></td>
+    <td style="padding-left:6px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td class="darrow">→</td><td class="dbox"><a href="https://github.com/your-org/koy-ide/issues?q=is%3Aopen+label%3Afeature%2Cux"><b>Product Owner</b></a> <span class="muted">· added to the backlog</span><div class="dtrack"><div class="dfill" title="Product Owner: 6" style="width:100%;background:#257de0"></div></div></td><td class="dnum">6</td></tr><tr><td class="darrow">→</td><td class="dbox"><a href="https://github.com/your-org/koy-ide/pulls?q=is%3Apr+author%3Aapp%2Fkoy"><b>Troubleshooter</b></a> <span class="muted">· low-risk fixes started</span><div class="dtrack"><div class="dfill" title="Troubleshooter: 3" style="width:50%;background:#257de0"></div></div></td><td class="dnum">3</td></tr><tr><td class="darrow">→</td><td class="dbox"><a href="#needs-you"><b>You</b></a> <span class="muted">· need a decision</span><div class="dtrack"><div class="dfill" title="You: 2" style="width:33%;background:#dc3c3d"></div></div></td><td class="dnum">2</td></tr><tr><td class="darrow">→</td><td class="dbox"><a href="https://github.com/your-org/koy-ide/issues?q=is%3Aclosed+label%3Akoy-waived"><b>Closed as noise</b></a> <span class="muted">· duplicate or waived</span><div class="dtrack"><div class="dfill" title="Closed as noise: 2" style="width:33%;background:#b8afa8"></div></div></td><td class="dnum">2</td></tr><tr><td class="darrow">→</td><td class="dbox"><a href="https://github.com/your-org/koy-ide/pull/224"><b>Already in a PR</b></a> <span class="muted">· nothing to do</span><div class="dtrack"><div class="dfill" title="Already in a PR: 1" style="width:17%;background:#0aac23"></div></div></td><td class="dnum">1</td></tr></table></td>
+  </tr></table>
+</td></tr>
+<tr><td><hr></td></tr>
+
+<tr><td class="pad" id="needs-you">
+  <table class="hd" role="presentation"><tr><td><h2>Needs you <span class="muted" style="font-weight:500">(3)</span></h2></td></tr></table>
+  <div class="need"><span class="st crit">● critical</span> <a href="https://github.com/your-org/koy-ide/security/dependabot/3">left-pad has no fix yet ›</a></div>
+  <div class="need"><span class="st warn">▲ stale</span> <a href="https://github.com/your-org/koy-ide/pull/212">PR #212 has waited 21 days for a review ›</a></div>
+  <div class="need" style="border:0"><span class="st na">○ no owner</span> <a href="https://github.com/your-org/koy-ide/issues/198">Issue #198 has 14 👍 ›</a></div>
+</td></tr>
+<tr><td><hr></td></tr>
+
+<tr><td class="pad">
+  <table class="hd" role="presentation"><tr><td><h2>Issues opened and closed</h2><div class="sub">Last 8 weeks · more opened than closed in 5 of them</div></td><td class="go"><a href="https://github.com/your-org/koy-ide/issues">Issues on GitHub ›</a></td></tr></table>
+  <div class="legend"><span class="lg"><span class="sw" style="background:#257de0"></span>Opened</span><span class="lg"><span class="sw" style="background:#f47230"></span>Closed</span></div>
+  <table class="chart" role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">6</div><div class="bar" title="19 Oct: 6 opened" style="height:58px;background:#257de0"></div></td><td valign="bottom" style="padding:0 1px"><div class="val">5</div><div class="bar" title="19 Oct: 5 closed" style="height:48px;background:#f47230"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">4</div><div class="bar" title="26 Oct: 4 opened" style="height:38px;background:#257de0"></div></td><td valign="bottom" style="padding:0 1px"><div class="val">6</div><div class="bar" title="26 Oct: 6 closed" style="height:58px;background:#f47230"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">8</div><div class="bar" title="2 Nov: 8 opened" style="height:77px;background:#257de0"></div></td><td valign="bottom" style="padding:0 1px"><div class="val">4</div><div class="bar" title="2 Nov: 4 closed" style="height:38px;background:#f47230"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">5</div><div class="bar" title="9 Nov: 5 opened" style="height:48px;background:#257de0"></div></td><td valign="bottom" style="padding:0 1px"><div class="val">6</div><div class="bar" title="9 Nov: 6 closed" style="height:58px;background:#f47230"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">7</div><div class="bar" title="16 Nov: 7 opened" style="height:67px;background:#257de0"></div></td><td valign="bottom" style="padding:0 1px"><div class="val">5</div><div class="bar" title="16 Nov: 5 closed" style="height:48px;background:#f47230"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">3</div><div class="bar" title="23 Nov: 3 opened" style="height:29px;background:#257de0"></div></td><td valign="bottom" style="padding:0 1px"><div class="val">6</div><div class="bar" title="23 Nov: 6 closed" style="height:58px;background:#f47230"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">6</div><div class="bar" title="30 Nov: 6 opened" style="height:58px;background:#257de0"></div></td><td valign="bottom" style="padding:0 1px"><div class="val">4</div><div class="bar" title="30 Nov: 4 closed" style="height:38px;background:#f47230"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">9</div><div class="bar" title="This wk: 9 opened" style="height:86px;background:#257de0"></div></td><td valign="bottom" style="padding:0 1px"><div class="val">5</div><div class="bar" title="This wk: 5 closed" style="height:48px;background:#f47230"></div></td></tr></table></td></tr><tr><td class="xl">19 Oct</td><td class="xl">26 Oct</td><td class="xl">2 Nov</td><td class="xl">9 Nov</td><td class="xl">16 Nov</td><td class="xl">23 Nov</td><td class="xl">30 Nov</td><td class="xl now">This wk</td></tr></table>
+</td></tr>
+<tr><td><hr></td></tr>
+
+<tr><td class="pad">
+  <table class="two" role="presentation" cellpadding="0" cellspacing="0"><tr>
+    <td class="l">
+      <table class="hd" role="presentation"><tr><td><h2>Pull requests merged</h2><div class="sub">Last 8 weeks · best week this quarter</div></td></tr></table>
+      <table class="chart" role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">6</div><div class="bar" title="19 Oct: 6 merged" style="height:48px;background:#257de0"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">9</div><div class="bar" title="26 Oct: 9 merged" style="height:72px;background:#257de0"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">7</div><div class="bar" title="2 Nov: 7 merged" style="height:56px;background:#257de0"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">10</div><div class="bar" title="9 Nov: 10 merged" style="height:80px;background:#257de0"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">5</div><div class="bar" title="16 Nov: 5 merged" style="height:40px;background:#257de0"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">8</div><div class="bar" title="23 Nov: 8 merged" style="height:64px;background:#257de0"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">8</div><div class="bar" title="30 Nov: 8 merged" style="height:64px;background:#257de0"></div></td></tr></table></td><td valign="bottom" class="grp"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td valign="bottom" style="padding:0 1px"><div class="val">11</div><div class="bar" title="This wk: 11 merged" style="height:88px;background:#257de0"></div></td></tr></table></td></tr><tr><td class="xl">−7w</td><td class="xl">−6w</td><td class="xl">−5w</td><td class="xl">−4w</td><td class="xl">−3w</td><td class="xl">−2w</td><td class="xl">−1w</td><td class="xl now">Now</td></tr></table>
+      <div class="small" style="margin-top:6px"><a href="https://github.com/your-org/koy-ide/pulse">Pulse on GitHub ›</a></div>
+    </td>
+    <td class="r">
+      <table class="hd" role="presentation"><tr><td><h2>Open pull requests by age</h2><div class="sub">Since the last update · 7 open</div></td></tr></table>
+      <table class="hchart" role="presentation" cellpadding="0" cellspacing="0"><tr><td class="hl">0–3 days</td><td class="ht"><div class="hbar" title="0–3 days: 3" style="width:100.0%;background:#257de0"></div></td><td class="hv">3</td></tr><tr><td class="hl">4–7 days</td><td class="ht"><div class="hbar" title="4–7 days: 1" style="width:33.3%;background:#257de0"></div></td><td class="hv">1</td></tr><tr><td class="hl">8–14 days</td><td class="ht"><div class="hzero"></div></td><td class="hv">0</td></tr><tr><td class="hl">Over 14 days</td><td class="ht"><div class="hbar" title="Over 14 days: 3" style="width:100.0%;background:#fbb315"></div></td><td class="hv">3 <span class="st warn">▲ stale</span></td></tr></table>
+      <div class="small" style="margin-top:10px"><a href="https://github.com/your-org/koy-ide/pulls?q=is%3Apr+is%3Aopen+sort%3Aupdated-asc">Oldest first on GitHub ›</a></div>
+    </td>
+  </tr></table>
+</td></tr>
+<tr><td><hr></td></tr>
+
+<tr><td class="pad">
+  <table class="two" role="presentation" cellpadding="0" cellspacing="0"><tr>
+    <td class="l">
+      <table class="hd" role="presentation"><tr><td><h2>Dependabot alerts</h2><div class="sub">5 open · 2 fixed this week</div></td></tr></table>
+      <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-radius:3px;overflow:hidden"><tr><td title="Critical: 1" style="width:20.0%;background:#dc3c3d;height:18px;border-right:2px solid #fff"></td><td title="High: 2" style="width:40.0%;background:#f18a59;height:18px;border-right:2px solid #fff"></td><td title="Moderate: 1" style="width:20.0%;background:#fbb315;height:18px;border-right:2px solid #fff"></td><td title="Low: 1" style="width:20.0%;background:#b8afa8;height:18px;border-right:2px solid #fff"></td></tr></table>
+      <div class="legend" style="margin-top:8px;line-height:1.9"><span class="lg"><span class="sw" style="background:#dc3c3d"></span>● Critical <b>1</b></span><span class="lg"><span class="sw" style="background:#f18a59"></span>▲ High <b>2</b></span><span class="lg"><span class="sw" style="background:#fbb315"></span>■ Moderate <b>1</b></span><span class="lg"><span class="sw" style="background:#b8afa8"></span>○ Low <b>1</b></span></div>
+      <div class="small"><a href="https://github.com/your-org/koy-ide/security/dependabot">Alerts on GitHub ›</a></div>
+    </td>
+    <td class="r">
+      <table class="hd" role="presentation"><tr><td><h2>Commits by person</h2><div class="sub">This week · 65 commits</div></td></tr></table>
+      <table class="hchart" role="presentation" cellpadding="0" cellspacing="0"><tr><td class="hl">anh</td><td class="ht"><div class="hbar" title="anh: 34" style="width:100.0%;background:#257de0"></div></td><td class="hv">34</td></tr><tr><td class="hl">minh</td><td class="ht"><div class="hbar" title="minh: 18" style="width:52.9%;background:#257de0"></div></td><td class="hv">18</td></tr><tr><td class="hl">lan</td><td class="ht"><div class="hbar" title="lan: 9" style="width:26.5%;background:#257de0"></div></td><td class="hv">9</td></tr><tr><td class="hl">dependabot</td><td class="ht"><div class="hbar" title="dependabot: 4" style="width:11.8%;background:#257de0"></div></td><td class="hv">4</td></tr></table>
+      <div class="small" style="margin-top:10px"><a href="https://github.com/your-org/koy-ide/graphs/commit-activity">Activity on GitHub ›</a></div>
+    </td>
+  </tr></table>
+</td></tr>
+<tr><td><hr></td></tr>
+
+<tr><td class="pad">
+  <table class="hd" role="presentation"><tr><td><h2>Plan usage</h2><div class="sub">GitHub Free · this billing month</div></td><td class="go"><a href="https://github.com/organizations/your-org/settings/billing">Billing on GitHub ›</a></td></tr></table>
+  <table class="meters" role="presentation" cellpadding="0" cellspacing="0">
+    <tr><td class="ml"><a href="https://github.com/your-org/koy-ide/actions">Actions</a></td><td class="mt"><div class="mtrack"></div></td><td class="mv">0 of 2,000 min · off by choice</td></tr>
+    <tr><td class="ml"><a href="https://github.com/orgs/your-org/packages">Packages</a></td><td class="mt"><div class="mtrack"><div class="mfill" style="width:22.4%"></div></div></td><td class="mv">112 of 500 MB · 22%</td></tr>
+    <tr><td class="ml"><a href="https://github.com/orgs/your-org/people">Members</a></td><td class="mt small muted">No limit on Free</td><td class="mv">6 · <span class="st ok">✓ 2FA for all</span></td></tr>
+  </table>
+</td></tr>
+<tr><td><hr></td></tr>
+
+<tr><td class="foot">
+  Not on GitHub Free, so not in this report: code and secret scanning for private repositories, insights for private
+  repositories, the security overview and the audit log API (Team, $4 per user/month, or Enterprise).<br><br>
+  Sent every Monday at 08:00 by KOY’s GitHub Agent. It only reads; it never changes your repositories.
+  <a href="#">Change recipients</a> · <a href="#">Stop these emails</a>
+</td></tr>
+</table>
+</div>
+</body>
+</html>

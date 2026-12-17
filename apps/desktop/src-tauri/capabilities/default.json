@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "KOY IDE's own windows: events (menu commands, update state) and the window itself (moving it by the top bar on macOS and Windows; the top bar's minimize, maximize and close buttons on Windows). Everything else goes through the app's own commands and the local gateway.",
+  "windows": ["*"],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-close",
+    "core:webview:default"
+  ]
+}

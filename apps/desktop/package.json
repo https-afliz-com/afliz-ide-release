@@ -1,0 +1,24 @@
+{
+  "name": "@koy/desktop",
+  "version": "2.9.0",
+  "license": "BUSL-1.1",
+  "private": true,
+  "description": "KOY desktop shell (Tauri, Rust) — the gateway runs in-process; see src-tauri/",
+  "author": {
+    "name": "Anh Luu Services Co. Ltd.",
+    "email": "support@afliz.com"
+  },
+  "homepage": "https://github.com/https-afliz-com/koy-ide-releases",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "cargo build -p koy-desktop",
+    "start": "cargo run -p koy-desktop",
+    "typecheck": "cargo check -p koy-desktop",
+    "package": "tauri build",
+    "tauri": "tauri",
+    "icon": "tauri icon build/icon.png -o src-tauri/icons"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.2"
+  }
+}

@@ -1,0 +1,26 @@
+# Dependabot (owner, 2026-11-20): one batch a week instead of a PR per package. Every Monday 05:00 (Vietnam) each
+# ecosystem opens at most two grouped PRs, "minor-and-patch" and "major", across all its directories; security fixes
+# are grouped into one "security" PR as soon as GitHub finds them. Afliz's afliz-deps batch (afliz-middleware) labels
+# them and files them on the "Dependencies" project.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Asia/Ho_Chi_Minh }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch: { patterns: ["*"], update-types: [minor, patch] }
+      major: { patterns: ["*"], update-types: [major] }
+      security: { applies-to: security-updates, patterns: ["*"] }
+    commit-message: { prefix: "chore", prefix-development: "chore", include: scope }
+    labels: [dependencies]
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Asia/Ho_Chi_Minh }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch: { patterns: ["*"], update-types: [minor, patch] }
+      major: { patterns: ["*"], update-types: [major] }
+      security: { applies-to: security-updates, patterns: ["*"] }
+    commit-message: { prefix: "chore", prefix-development: "chore", include: scope }
+    labels: [dependencies]

@@ -1,0 +1,151 @@
+[
+  {
+    "key": "github",
+    "name": "GitHub",
+    "icon": "brand-github",
+    "usedIn": "Source control",
+    "osScope": null,
+    "auth": "github",
+    "fields": [],
+    "perms": [
+      {
+        "key": "read",
+        "label": "Read repository contents",
+        "required": true
+      },
+      {
+        "key": "branches",
+        "label": "Create, rename & delete branches",
+        "required": true
+      },
+      {
+        "key": "checks",
+        "label": "Read checks & organization permissions",
+        "required": false
+      }
+    ]
+  },
+  {
+    "key": "mail",
+    "name": "Mail",
+    "icon": "mail",
+    "usedIn": "Chat — /mail inbox / read / send; email notifications",
+    "osScope": null,
+    "auth": "local",
+    "fields": [
+      {
+        "key": "from",
+        "label": "Send from (account or address, optional)",
+        "type": "text",
+        "required": false,
+        "placeholder": "you@example.com",
+        "secret": false
+      }
+    ],
+    "perms": [
+      {
+        "key": "read",
+        "label": "Read inbox messages",
+        "required": false
+      },
+      {
+        "key": "send",
+        "label": "Send email (you confirm every message)",
+        "required": false
+      }
+    ]
+  },
+  {
+    "key": "browser",
+    "name": "Browser",
+    "icon": "world",
+    "usedIn": "Researcher — read public web pages and search the web with your installed Chrome, Edge, Brave or Chromium (headless, with an empty profile: none of your sign-ins, cookies or history)",
+    "osScope": null,
+    "auth": "local",
+    "fields": [
+      {
+        "key": "path",
+        "label": "Browser program (optional — found automatically)",
+        "type": "text",
+        "required": false,
+        "placeholder": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "secret": false
+      }
+    ],
+    "perms": [
+      {
+        "key": "read",
+        "label": "Read public web pages and search results (never this computer or your local network)",
+        "required": true
+      }
+    ]
+  },
+  {
+    "key": "filesystem",
+    "name": "File System",
+    "icon": "folder",
+    "usedIn": "Agents — create, read, update and delete files in your home folder, outside the project too (never hidden files, ~/Library or key files; replaced and deleted files go to the Trash)",
+    "osScope": null,
+    "auth": "local",
+    "fields": [],
+    "perms": [
+      {
+        "key": "read",
+        "label": "List and read files in your home folder",
+        "required": true
+      },
+      {
+        "key": "write",
+        "label": "Create and change files (the previous version goes to the Trash)",
+        "required": false
+      },
+      {
+        "key": "delete",
+        "label": "Delete files (moved to the Trash)",
+        "required": false
+      }
+    ]
+  },
+  {
+    "key": "terminal",
+    "name": "Terminal",
+    "icon": "terminal",
+    "usedIn": "Chat — run shell commands & create/modify files (macOS, Linux)",
+    "osScope": "darwin-linux",
+    "auth": "local",
+    "fields": [],
+    "perms": [
+      {
+        "key": "exec",
+        "label": "Run shell commands in the task worktree",
+        "required": true
+      },
+      {
+        "key": "fs",
+        "label": "Create & modify files",
+        "required": true
+      }
+    ]
+  },
+  {
+    "key": "powershell",
+    "name": "PowerShell",
+    "icon": "app-window",
+    "usedIn": "Chat — run shell commands & create/modify files (Windows)",
+    "osScope": "win32",
+    "auth": "local",
+    "fields": [],
+    "perms": [
+      {
+        "key": "exec",
+        "label": "Run PowerShell commands in the task worktree",
+        "required": true
+      },
+      {
+        "key": "fs",
+        "label": "Create & modify files",
+        "required": true
+      }
+    ]
+  }
+]

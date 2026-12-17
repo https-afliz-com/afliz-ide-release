@@ -1,0 +1,172 @@
+{
+  "anthropic": {
+    "name": "Anthropic",
+    "kind": "cloud",
+    "needsKey": true,
+    "needsEndpoint": false,
+    "defaultEndpoint": null,
+    "endpointHint": null,
+    "models": [
+      [
+        "claude-opus-5-5",
+        "Claude Opus 5.5"
+      ],
+      [
+        "claude-sonnet-5-5",
+        "Claude Sonnet 5.5"
+      ],
+      [
+        "claude-haiku-4-5",
+        "Claude Haiku 4.5"
+      ]
+    ]
+  },
+  "openai": {
+    "name": "OpenAI",
+    "kind": "cloud",
+    "needsKey": true,
+    "needsEndpoint": false,
+    "defaultEndpoint": null,
+    "endpointHint": null,
+    "models": [
+      [
+        "gpt-5.5",
+        "GPT-5.5"
+      ]
+    ]
+  },
+  "google": {
+    "name": "Google (Gemini)",
+    "kind": "cloud",
+    "needsKey": true,
+    "needsEndpoint": false,
+    "defaultEndpoint": null,
+    "endpointHint": null,
+    "models": [
+      [
+        "gemini-3.8-flash",
+        "Gemini 3.8 Flash"
+      ],
+      [
+        "gemini-3.5-flash-lite",
+        "Gemini 3.5 Flash-Lite"
+      ],
+      [
+        "gemini-4-argon",
+        "Gemini 4 Argon"
+      ]
+    ]
+  },
+  "azure": {
+    "name": "Azure OpenAI",
+    "kind": "cloud",
+    "needsKey": true,
+    "needsEndpoint": true,
+    "defaultEndpoint": null,
+    "endpointHint": "https://<resource>.openai.azure.com",
+    "models": []
+  },
+  "bedrock": {
+    "name": "AWS Bedrock",
+    "kind": "cloud",
+    "needsKey": true,
+    "needsEndpoint": true,
+    "defaultEndpoint": "us-east-1",
+    "endpointHint": "AWS region, e.g. us-east-1",
+    "models": []
+  },
+  "deepseek": {
+    "name": "DeepSeek",
+    "kind": "cloud",
+    "needsKey": true,
+    "needsEndpoint": false,
+    "defaultEndpoint": "https://api.deepseek.com",
+    "endpointHint": "https://api.deepseek.com",
+    "models": [
+      [
+        "deepseek-chat",
+        "DeepSeek Chat (V3)"
+      ],
+      [
+        "deepseek-reasoner",
+        "DeepSeek Reasoner (R1)"
+      ]
+    ]
+  },
+  "groq": {
+    "name": "Groq",
+    "kind": "cloud",
+    "needsKey": true,
+    "needsEndpoint": false,
+    "defaultEndpoint": "https://api.groq.com/openai/v1",
+    "endpointHint": null,
+    "models": [
+      [
+        "openai/gpt-oss-120b",
+        "GPT-OSS 120B"
+      ],
+      [
+        "openai/gpt-oss-20b",
+        "GPT-OSS 20B"
+      ]
+    ]
+  },
+  "ollama": {
+    "name": "Ollama",
+    "kind": "local",
+    "needsKey": false,
+    "needsEndpoint": true,
+    "defaultEndpoint": "http://127.0.0.1:11434",
+    "endpointHint": "http://127.0.0.1:11434",
+    "models": []
+  },
+  "lmstudio": {
+    "name": "LM Studio",
+    "kind": "local",
+    "needsKey": false,
+    "needsEndpoint": true,
+    "defaultEndpoint": "http://127.0.0.1:1234/v1",
+    "endpointHint": "http://127.0.0.1:1234/v1",
+    "models": []
+  },
+  "mlx": {
+    "name": "MLX (Apple silicon)",
+    "kind": "local",
+    "needsKey": false,
+    "needsEndpoint": true,
+    "defaultEndpoint": "http://127.0.0.1:8080/v1",
+    "endpointHint": "http://127.0.0.1:8080/v1",
+    "models": []
+  },
+  "custom": {
+    "name": "Custom OpenAI-compatible endpoint",
+    "kind": "cloud",
+    "needsKey": true,
+    "needsEndpoint": true,
+    "defaultEndpoint": null,
+    "endpointHint": "https://host/v1",
+    "models": []
+  },
+  "claude-code": {
+    "name": "Claude Code (your Claude plan)",
+    "kind": "cloud",
+    "needsKey": false,
+    "needsEndpoint": false,
+    "defaultEndpoint": null,
+    "endpointHint": null,
+    "models": [
+      [
+        "claude-code:opus",
+        "Claude Opus · Claude Code"
+      ],
+      [
+        "claude-code:sonnet",
+        "Claude Sonnet · Claude Code"
+      ],
+      [
+        "claude-code:haiku",
+        "Claude Haiku · Claude Code"
+      ]
+    ]
+  }
+}

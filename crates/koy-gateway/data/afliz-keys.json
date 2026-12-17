@@ -1,0 +1,15 @@
+[
+  {
+    "kinds": [
+      "afliz-business",
+      "license"
+    ],
+    "pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAxokP9KT9lbnzgOco1DZMTMKfgxvhEwOPuMDXcgY2JC0=\n-----END PUBLIC KEY-----"
+  },
+  {
+    "kinds": [
+      "license"
+    ],
+    "pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAbIG7RiTvWnPqmC42ahGk5oDAh/7sbzOnSU9G8NYprVI=\n-----END PUBLIC KEY-----"
+  }
+]

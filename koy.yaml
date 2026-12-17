@@ -1,0 +1,224 @@
+# KOY IDE project configuration for this repository. Pipelines run with the KOY CLI (`npm run afliz -- pipeline <name>`)
+# or from chat (`/pipeline <name>`): each step is a task, KOY learns a skill from each step that works and a lesson
+# from each that fails. The first run asks you to approve the commands (--yes), and again whenever they change here.
+# No GitHub Actions: every check and every build runs here, on our own machines (see README → "Where CI went").
+pipelines:
+  ci:
+    description: >-
+      The checks every change passes (what .github/workflows/ci.yml and e2e.yml ran): typecheck, Rust + API tests on
+      stub data, then the desktop e2e suite (UI + Rust gateway) and the browser e2e suite (Chromium, Firefox, WebKit),
+      headless. Run it on macOS, Windows and Linux before a release.
+    steps:
+      - id: typecheck
+        name: 'Typecheck (TypeScript workspaces + cargo check)'
+        run: 'npm run typecheck'
+        agent: quality
+        timeout: 20
+      - id: tests
+        name: 'Unit and integration tests (cargo test --workspace, API tests on stub data)'
+        run: 'npm test'
+        agent: quality
+        timeout: 30
+      - id: e2e
+        name: 'Desktop e2e (UI + Rust gateway, sandbox, headless Chromium)'
+        run: 'npx playwright install chromium && npm run test:e2e'
+        agent: quality
+        timeout: 40
+      - id: e2e-browser
+        name: 'Browser e2e (Chromium, Firefox, WebKit)'
+        run: 'npx playwright install chromium firefox webkit && npm run test:e2e:browser'
+        agent: quality
+        timeout: 30
+
+  smoke:
+    description: The stub-data tests and system tests, then this computer's production app built and smoke-tested on fresh smoke data in .smoke/
+    steps:
+      - id: tests
+        name: 'Typecheck, unit and integration tests (stub data)'
+        run: 'npm run typecheck && npm test && node scripts/release-flow.mjs record tests'
+        agent: quality
+        timeout: 30
+      - id: system
+        name: 'System tests (UI + gateway, stub data)'
+        run: 'npm run test:e2e && node scripts/release-flow.mjs record system'
+        agent: quality
+        timeout: 30
+      - id: package
+        name: 'Build the production app (this computer)'
+        run: 'node scripts/release.mjs --skip-tests --dir --quiet'
+        agent: aiops
+        timeout: 20
+      - id: smoke
+        name: 'Smoke test the production app'
+        run: 'node scripts/smoke.mjs'
+        agent: quality
+        timeout: 10
+
+  release:
+    description: >-
+      Twice a month (1st and 15th, 09:00), on this computer: if there are user-facing changes since the last release,
+      bump the version, run the stub-data tests and system tests, build this Mac's production installers, smoke-test
+      them and upload them to the draft release (pushing the commit to release/vX.Y.Z). The Windows and Linux machines
+      then run release-platform on that commit and upload theirs to the same draft; publish goes out once every
+      platform is on the draft (run it again with --from publish until then), and fast-forwards main. No GitHub
+      Actions: every installer is built on the owner's own machines.
+    schedule: '0 9 1,15 * *'
+    steps:
+      - id: prepare
+        name: 'Anything to release? Bump the version'
+        run: 'node scripts/release-flow.mjs prepare'
+        agent: aiops
+        timeout: 5
+      - id: tests
+        name: 'Typecheck, unit and integration tests (stub data)'
+        run: 'npm run typecheck && npm test && node scripts/release-flow.mjs record tests'
+        agent: quality
+        timeout: 30
+      - id: system
+        name: 'System tests (UI + gateway, stub data)'
+        run: 'npm run test:e2e && node scripts/release-flow.mjs record system'
+        agent: quality
+        timeout: 30
+      - id: package
+        name: 'Build this Mac''s production installers, CLI and SDK'
+        run: 'node scripts/release-flow.mjs package'
+        agent: aiops
+        timeout: 60
+      - id: smoke
+        name: 'Smoke test the production app'
+        run: 'node scripts/smoke.mjs'
+        agent: quality
+        timeout: 10
+      - id: cli-sdk
+        name: 'The release CLI and the SDK package, tested as a customer would use them'
+        run: 'node scripts/check-cli-sdk.mjs'
+        agent: quality
+        timeout: 20
+      - id: upload
+        name: 'Upload this computer''s installers to the draft release (and push release/vX.Y.Z for the other machines)'
+        run: 'node scripts/release-flow.mjs upload'
+        agent: aiops
+        timeout: 60
+        secrets: [RELEASES_TOKEN]
+      - id: publish
+        name: 'Every platform on the draft (macOS, Windows, Linux)? Publish the release and fast-forward main'
+        run: 'node scripts/release-flow.mjs publish'
+        agent: aiops
+        timeout: 60
+        secrets: [RELEASES_TOKEN]
+      - id: verify
+        name: 'Download it like an update'
+        run: 'node scripts/release-flow.mjs verify'
+        agent: aiops
+        timeout: 15
+
+  release-platform:
+    description: >-
+      On the Windows and Linux machines, for the release the Mac started: check out release/vX.Y.Z
+      (git fetch origin release/vX.Y.Z && git checkout --detach FETCH_HEAD), then test, build this computer's
+      installers (Windows .exe/.msi; Linux .AppImage and .deb), the headless koy-gateway, smoke-test and upload them to
+      the same draft release. The Mac's release pipeline publishes once every platform is in.
+    steps:
+      - id: tests
+        name: 'Typecheck, unit and integration tests (stub data)'
+        run: 'npm run typecheck && npm test && node scripts/release-flow.mjs record tests'
+        agent: quality
+        timeout: 30
+      - id: system
+        name: 'System tests (UI + gateway, stub data)'
+        run: 'npm run test:e2e && node scripts/release-flow.mjs record system'
+        agent: quality
+        timeout: 30
+      - id: package
+        name: 'Build this computer''s production installers, CLI and SDK'
+        run: 'node scripts/release-flow.mjs package'
+        agent: aiops
+        timeout: 60
+      - id: smoke
+        name: 'Smoke test the production app'
+        run: 'node scripts/smoke.mjs'
+        agent: quality
+        timeout: 10
+      - id: upload
+        name: 'Upload to the draft release'
+        run: 'node scripts/release-flow.mjs upload'
+        agent: aiops
+        timeout: 60
+        secrets: [RELEASES_TOKEN]
+
+  prune-releases:
+    description: koy-ide-releases keeps the 10 newest releases and no betas (publish does this too)
+    steps:
+      - id: prune
+        name: 'Remove betas and old releases'
+        run: 'node scripts/release-flow.mjs prune'
+        agent: aiops
+        timeout: 10
+        secrets: [RELEASES_TOKEN]
+
+  feedback-triage:
+    description: >-
+      Every morning, first everything to be done goes on the KOY products board with its Product: every open issue in
+      afliz-ide and afliz-koy-agents (CI incidents, issues opened by hand) and one security issue per repository while
+      Dependabot alerts are open. Then each new item (those, user feedback, Trend Scout picks) gets a validation report
+      (clear?, duplicate?, how many asked, fit with the PRD, risk, a score) and goes to Awaiting approval (or Needs info).
+      The owner approves (Backlog) or declines (Won't do) from the mail KOY Agents sends from dev@afliz.com; triage
+      never does. Done work is marked done: a fix merged into develop closes the issue it names, a security issue
+      closes once no Dependabot alert is left, and every closed issue's item moves to Done (or Won't do).
+      Needs FEEDBACK_GITHUB_TOKEN (Issues on afliz-ide and afliz-koy-agents, Dependabot alerts: read, Projects on the org).
+    schedule: '0 8 * * *'
+    steps:
+      - id: sync
+        name: 'Put every open issue and open Dependabot alerts on the board with their product; mark done work Done'
+        run: 'node scripts/board-sync.mjs'
+        agent: aiops
+        timeout: 10
+        secrets: [FEEDBACK_GITHUB_TOKEN]
+      - id: triage
+        name: 'Validate new feedback'
+        run: 'node scripts/feedback-triage.mjs'
+        agent: aiops
+        timeout: 10
+        secrets: [FEEDBACK_GITHUB_TOKEN]
+  trend-to-board:
+    description: >-
+      Afliz only. KOY Agents' Trend Scout (afliz-koy-agents departments/github-trend-scout.json) lists what Afliz could
+      take from GitHub's trending repositories; once a person passes its Scout Report in KOY Agents, this files each
+      repository whose licence on GitHub is permissive (MIT, Apache-2.0, BSD, ISC, …) as an issue on its product's
+      repository and on the KOY products board as New. Copyleft, source-available, unknown or no licence: dropped.
+      feedback-triage then validates it to Awaiting approval. A person approves (Backlog) or declines (Won't do).
+      Nothing is filed while the report waits for a check. Run it right after you pass the report; every morning it
+      also tries on its own, and a repository already on the board is never filed twice. Needs KOY Agents open with
+      Settings › Permissions › "Let other tools use KOY Agents" on, and FEEDBACK_GITHUB_TOKEN.
+    schedule: '30 8 * * *'
+    steps:
+      - id: file
+        name: 'File the passed Trend Scout picks whose licence passes'
+        run: 'node scripts/trend-to-board.mjs'
+        agent: aiops
+        timeout: 10
+        secrets: [FEEDBACK_GITHUB_TOKEN]
+      - id: triage
+        name: 'Validate them like any new feedback'
+        run: 'node scripts/feedback-triage.mjs'
+        agent: aiops
+        timeout: 10
+        secrets: [FEEDBACK_GITHUB_TOKEN]
+
+# Requirement documents (docs/PRD.md, docs/TRD.md, docs/mockups/) wait for a person's review like code, so nothing
+# reaches the PRD without approval (validated feedback included). The backlog and incident reports still apply at once.
+docs:
+  review: true
+
+# AIOps › Monitor (KOY IDE 2): while this project is open, every failed agent task, loop or pipeline step (ci, smoke,
+# e2e, release) becomes an incident; the Incident Manager writes its report in docs/incidents/ and the Troubleshooter
+# prepares the fix. autoMerge is off, so every fix waits for a person. ci is off: there are no GitHub workflows any more.
+monitor:
+  enabled: true
+  koy: true
+  ci: false
+  app:
+    everySeconds: 60
+  autoFix: true
+  autoMerge: false
+  maxFixesPerDay: 3

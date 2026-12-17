@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["crates/koy-gateway", "apps/desktop/src-tauri"]
+
+[workspace.package]
+version = "2.9.0"
+edition = "2021"
+license = "BUSL-1.1"
+authors = ["Anh Luu Services Co. Ltd. <support@afliz.com>"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true

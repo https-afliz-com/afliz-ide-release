@@ -1,0 +1,1572 @@
+<title>KOY IDE 2 Robotics</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: the real KOY IDE 2 shell (topbar · rail · side panel · main · chat · statusbar) at a fixed 1280×780 and scaled to fit, so it never reflows.
+   Tokens and component styles copied from apps/frontend/src/styles.css. */
+:root{
+  --bg:#f6f2ee; --surface-1:#fff; --surface-2:#f2ede8; --surface-3:#e7e0d9;
+  --border:rgba(20,15,10,.09); --border-strong:rgba(20,15,10,.18);
+  --accent:#A8433D; --accent-solid:#A8433D; --accent-bg:rgba(168,67,61,.08);
+  --gold:#a86f22; --gold-bg:rgba(198,138,62,.14);
+  --text-primary:#201c1a; --text-secondary:#5c5551; --text-muted:#756d67;
+  --success:#1f8f63; --success-bg:rgba(31,143,99,.1); --danger:#c2352c; --danger-bg:rgba(194,53,44,.1);
+  --warning:#a9700f; --warning-bg:rgba(169,112,15,.1);
+  --grid:rgba(20,15,10,.08); --robot-ink:#17120f; --robot-mark:#e05a5a; --shadow:rgba(20,15,10,.18);
+  --radius:6px; --font-ui:'Inter',system-ui,sans-serif; --font-mono:'JetBrains Mono',ui-monospace,monospace; --font-brand:'Space Grotesk','Inter',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111217; --surface-1:#1a1c23; --surface-2:#20222b; --surface-3:#282b36;
+  --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.16);
+  --accent:#d97b68; --accent-solid:#C6543F; --accent-bg:rgba(198,84,63,.16);
+  --gold:#C68A3E; --gold-bg:rgba(198,138,62,.14);
+  --text-primary:#eceef3; --text-secondary:#9fa2b3; --text-muted:#7c7f90;
+  --success:#3ddc9b; --success-bg:rgba(61,220,155,.12); --danger:#ff7b72; --danger-bg:rgba(255,123,114,.12);
+  --warning:#f5b642; --warning-bg:rgba(245,182,66,.12); --grid:rgba(255,255,255,.07); --shadow:rgba(0,0,0,.45); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111217; --surface-1:#1a1c23; --surface-2:#20222b; --surface-3:#282b36;
+  --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.16);
+  --accent:#d97b68; --accent-solid:#C6543F; --accent-bg:rgba(198,84,63,.16);
+  --gold:#C68A3E; --gold-bg:rgba(198,138,62,.14);
+  --text-primary:#eceef3; --text-secondary:#9fa2b3; --text-muted:#7c7f90;
+  --success:#3ddc9b; --success-bg:rgba(61,220,155,.12); --danger:#ff7b72; --danger-bg:rgba(255,123,114,.12);
+  --warning:#f5b642; --warning-bg:rgba(245,182,66,.12); --grid:rgba(255,255,255,.07); --shadow:rgba(0,0,0,.45); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text-primary);font:13px/1.5 var(--font-ui);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--font-mono)} .muted{color:var(--text-muted)} .small{font-size:11.5px}
+
+.note{max-width:1280px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.note h1{font:600 18px/1.2 var(--font-brand);margin:0}
+.note p{margin:0;color:var(--text-secondary);max-width:75ch}
+.switch{display:flex;border:1px solid var(--border-strong);border-radius:var(--radius);overflow:hidden}
+.switch button{background:none;border:0;padding:6px 12px}
+.switch button[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent);font-weight:600}
+
+/* The window is drawn at desktop size and scaled, like a screenshot */
+.stage{max-width:1280px;margin:0 auto;position:relative;overflow:hidden}
+.app{position:absolute;top:0;left:0;width:1280px;height:780px;transform-origin:0 0;display:flex;flex-direction:column;background:var(--surface-1);border:1px solid var(--border-strong);border-radius:10px;overflow:hidden}
+.topbar{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 84px;border-bottom:1px solid var(--border);background:var(--surface-2);position:relative}
+.dots{position:absolute;left:14px;display:flex;gap:7px}.dots i{width:11px;height:11px;border-radius:50%;background:var(--surface-3);display:block}
+.brand{font:600 13px var(--font-brand);display:flex;align-items:center;gap:6px}
+.ring{width:15px;height:15px;border-radius:50%;border:3px solid var(--accent-solid);box-shadow:0 0 0 2px var(--gold) inset}
+.proj{border:1px solid var(--border);border-radius:var(--radius);padding:2px 8px;font-size:12px;color:var(--text-secondary)}
+.proj b{color:var(--text-primary);font-weight:500}
+.topbar .sp{flex:1}
+.body{flex:1;display:flex;min-height:0}
+.rail{width:48px;flex-shrink:0;border-inline-end:1px solid var(--border);background:var(--surface-2);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:10px}
+.rail-btn{position:relative;width:34px;height:34px;border-radius:var(--radius);border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.rail-btn.active{background:var(--surface-3);color:var(--accent);box-shadow:inset 2px 0 0 var(--accent)}
+.rail-btn.new::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.rail svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.panel{width:248px;flex-shrink:0;border-inline-end:1px solid var(--border);overflow-y:auto;padding:14px;background:var(--surface-1);display:flex;flex-direction:column}
+.panel-title{font-size:12.5px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.panel-sub{font-size:10.5px;color:var(--text-muted);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.05em}
+.rb{width:100%;border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;background:none;text-align:left;display:grid;gap:3px;margin-bottom:6px}
+.rb[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-bg)}
+.rb .n{font-weight:600;font-size:12.5px} .rb .m{font-size:11px;color:var(--text-secondary)}
+.cat{width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;padding:6px 8px;border-radius:var(--radius);color:var(--text-secondary);text-align:left}
+.cat svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cat .c{margin-inline-start:auto;font-size:10.5px;color:var(--text-muted)}
+.cat[aria-current="true"]{background:var(--surface-3);color:var(--text-primary);font-weight:500}
+.stop{margin-top:auto;border:1px solid var(--danger);color:var(--danger);background:var(--danger-bg);border-radius:var(--radius);padding:8px;font-weight:600;font-size:12.5px}
+.stop small{display:block;font-weight:400;font-size:10.5px;color:var(--text-secondary)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.mhead{display:flex;gap:10px;align-items:center;padding:12px 22px;border-bottom:1px solid var(--border);background:var(--surface-1)}
+.mhead h2{font:600 15px var(--font-brand);margin:0}
+.mhead .sp{flex:1}
+.main-scroll{flex:1;overflow:auto;padding:18px 22px;display:grid;gap:14px;align-content:start}
+.btn{border:1px solid var(--border-strong);background:var(--surface-1);border-radius:var(--radius);padding:5px 12px;font-weight:500;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
+.btn.primary{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
+.btn.sm{padding:3px 9px;font-size:11.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:500;white-space:nowrap}
+.pill.ok{background:var(--success-bg);color:var(--success)} .pill.warn{background:var(--warning-bg);color:var(--warning)}
+.pill.bad{background:var(--danger-bg);color:var(--danger)} .pill.acc{background:var(--accent-bg);color:var(--accent)} .pill.n{background:var(--surface-3);color:var(--text-secondary)}
+.pill .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--border);border-radius:var(--radius);padding:12px;background:var(--surface-1);min-width:0}
+.box h3{margin:0 0 8px;font-size:12.5px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:12px}
+td,th{padding:5px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--text-muted);font-weight:500}
+.cores{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.core{border:1px dashed var(--border-strong);border-radius:var(--radius);padding:8px;display:grid;gap:6px}
+.task{display:flex;justify-content:space-between;gap:6px;font-size:12px;background:var(--surface-2);border-radius:4px;padding:4px 6px}
+.task .p{font-family:var(--font-mono);font-size:11px;color:var(--text-muted)}
+.task.safe{background:var(--danger-bg)} .task.safe .p{color:var(--danger)}
+.lbl{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+.simwrap{display:grid;grid-template-columns:1fr 210px;gap:14px}
+canvas{width:100%;height:auto;display:block;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2)}
+.legend{display:grid;gap:6px;font-size:12px;align-content:start}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.stat{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.stat b{font-family:var(--font-mono);font-weight:500}
+.slider{display:grid;grid-template-columns:40px 1fr 46px;gap:8px;align-items:center;font-size:12px}
+input[type=range]{width:100%;accent-color:var(--accent-solid)}
+.face{width:220px;height:220px;background:var(--robot-ink);border-radius:10px;border:1px solid var(--border)}
+.moods{display:flex;flex-wrap:wrap;gap:4px}
+.moods button{border:1px solid var(--border);background:none;border-radius:99px;padding:2px 9px;font-size:11.5px}
+.moods button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.log{font-family:var(--font-mono);font-size:11.5px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:10px;display:grid;gap:2px;max-height:420px;overflow:auto}
+.log .ok{color:var(--success)} .log .err{color:var(--danger)} .log .w{color:var(--warning)} .log .a{color:var(--accent)}
+
+/* Chat, as in Chat.tsx */
+.chat{width:340px;flex-shrink:0;border-inline-start:1px solid var(--border);display:flex;flex-direction:column;background:var(--surface-1);min-width:0}
+.chat-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border)}
+.route{font-size:10.5px;color:var(--text-muted);border:1px solid var(--border);border-radius:99px;padding:1px 7px}
+.icon-btn{border:0;background:none;color:var(--text-secondary);width:24px;height:24px;border-radius:5px;display:grid;place-items:center}
+.icon-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stabs{display:flex;gap:2px;padding:4px 6px 0;border-bottom:1px solid var(--border)}
+.stab{font-size:11px;padding:5px 9px;border-radius:5px 5px 0 0;color:var(--text-secondary);white-space:nowrap}
+.stab.active{background:var(--surface-2);color:var(--text-primary)}
+.chat-body{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{font-size:13px;line-height:1.6;word-break:break-word}
+.msg.user{align-self:flex-end;max-width:85%;padding:8px 12px;border-radius:14px 14px 4px 14px;background:var(--surface-3)}
+.msg.agent{align-self:stretch;padding:2px 2px 4px}
+.msg code{font-family:var(--font-mono);font-size:11.5px;background:var(--surface-3);padding:1px 4px;border-radius:3px}
+.msg pre{margin:6px 0 0;padding:8px;background:var(--surface-3);border-radius:6px;overflow:auto;font-family:var(--font-mono);font-size:11px;white-space:pre-wrap}
+.msg-model{font-size:10px;color:var(--text-muted);margin-top:4px}
+.msg .plan{margin-top:6px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.step{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;padding:6px 9px;border-bottom:1px solid var(--border);font-size:12px}
+.step:last-child{border-bottom:0}
+.step .ic{width:12px;height:12px;border-radius:50%;border:2px solid var(--border-strong)}
+.step.done .ic{background:var(--success);border-color:var(--success)}
+.step.run .ic{border-color:var(--accent);border-top-color:transparent;animation:spin 1s linear infinite}
+.step.gate .ic{border-color:var(--gold);background:var(--gold-bg)}
+.step .a{font-size:10.5px;color:var(--text-muted)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.suggest .btn{font-family:var(--font-mono);font-size:11px}
+.welcome{margin:auto;text-align:center;color:var(--text-secondary);padding:12px}
+.welcome .t{font-family:var(--font-brand);font-size:19px;color:var(--text-primary);margin:8px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.chip{border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-secondary);border-radius:999px;padding:5px 10px;font-size:11.5px;text-align:left}
+.chip:hover{color:var(--text-primary);border-color:var(--accent)}
+.chat-input{position:relative;display:flex;gap:8px;margin:8px 10px 10px;padding:6px 6px 6px 10px;border:1px solid var(--border-strong);border-radius:14px;background:var(--surface-2);align-items:flex-end}
+.chat-input textarea{flex:1;border:0;background:transparent;resize:none;min-height:22px;padding:5px 0;line-height:1.5;font:13px var(--font-ui);color:var(--text-primary);outline:none}
+.chat-input .btn{border-radius:10px;height:32px;width:32px;padding:0;justify-content:center}
+.chat-input .btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.suggest-menu{position:absolute;left:0;right:0;bottom:calc(100% + 6px);max-height:300px;overflow:auto;background:var(--surface-1);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 8px 24px var(--shadow);padding:4px;z-index:5}
+.suggest-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-size:12px;cursor:pointer}
+.suggest-item.sel{background:var(--surface-3)}
+.suggest-item .new{font-size:9.5px;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:0 5px}
+.suggest-title{font-family:var(--font-mono);color:var(--text-primary);white-space:nowrap}
+.suggest-detail{color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.suggest-foot{font-size:10px;color:var(--text-muted);padding:4px 8px 2px;border-top:1px solid var(--border);margin-top:4px}
+.statusbar{display:flex;gap:16px;align-items:center;padding:4px 14px;border-top:1px solid var(--border);background:var(--surface-2);font-size:11px;color:var(--text-secondary)}
+.statusbar .right{margin-inline-start:auto}
+
+.scrim{position:absolute;inset:0;background:rgba(10,8,6,.45);display:grid;place-items:center;z-index:20}
+.modal{background:var(--surface-1);border:1px solid var(--border-strong);border-radius:10px;width:460px;padding:18px;display:grid;gap:12px;box-shadow:0 20px 50px var(--shadow)}
+.modal h3{margin:0;font:600 15px var(--font-brand);display:flex;gap:8px;align-items:center}
+.modal dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:12.5px}
+.modal dt{color:var(--text-muted)} .modal dd{margin:0}
+.check{display:flex;gap:8px;align-items:flex-start;background:var(--warning-bg);border-radius:var(--radius);padding:10px;font-size:12.5px}
+.check input{margin-top:2px;accent-color:var(--accent-solid)}
+.row{display:flex;gap:8px;align-items:center}
+.toasts{position:absolute;right:16px;bottom:36px;display:grid;gap:6px;z-index:30}
+.toast{background:var(--text-primary);color:var(--bg);padding:8px 14px;border-radius:var(--radius);font-size:12.5px}
+
+/* Roadmap */
+.road{max-width:1280px;margin:0 auto;display:grid;gap:16px}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.phase{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-1);padding:14px;display:grid;gap:10px;align-content:start}
+.phase.first{border-color:var(--accent)}
+.phase h3{margin:0;font:600 14px var(--font-brand)}
+.phase .k{font-family:var(--font-mono);font-size:11px;color:var(--text-muted)}
+.phase ul{margin:0;padding-left:16px;display:grid;gap:4px;color:var(--text-secondary)}
+.gates{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius);padding:14px;min-width:0}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.flow span{border:1px solid var(--border);border-radius:99px;padding:3px 10px;background:var(--surface-2)}
+.flow span.now{border-color:var(--accent);color:var(--accent);background:var(--accent-bg);font-weight:600}
+.flow em{color:var(--text-muted);font-style:normal}
+.qs{display:grid;gap:6px;margin:0;padding-left:18px;color:var(--text-secondary)}
+.cmds{overflow-x:auto}
+.cmds td:first-child{font-family:var(--font-mono);white-space:nowrap}
+/* 3D world, scan and accuracy */
+.w3{display:grid;grid-template-columns:1fr;gap:12px}
+.w3 > .col{display:grid;gap:10px}
+.w3 .layers{display:flex;flex-wrap:wrap;gap:6px 16px}
+.w3 .legend{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.w3 .legend h3{margin:0}
+.w3 .legend .stat{gap:6px}
+.vfloat{position:absolute;right:10px;top:10px;width:262px;max-height:calc(100% - 20px);overflow:auto;background:var(--surface-1);border:1px solid var(--border-strong);border-radius:8px;padding:10px;box-shadow:0 8px 24px var(--shadow);z-index:2}
+.palette{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.palette .btn.primary{box-shadow:0 0 0 2px var(--accent-bg)}
+.vcard{display:grid;gap:8px}
+.vcard .head{display:flex;gap:6px;align-items:center}
+.vcard .head b{font-size:13px}
+.vcard input[type=text]{font:600 13px var(--font-ui);color:var(--text-primary);background:transparent;border:1px solid transparent;border-radius:4px;padding:1px 4px;width:120px}
+.vcard input[type=text]:hover,.vcard input[type=text]:focus{border-color:var(--border-strong)}
+.srow{display:flex;gap:6px;align-items:center;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border)}
+.srow .grow{flex:1;min-width:0}
+.srow input[type=range]{width:70px}
+.srow b{font-family:var(--font-mono);font-weight:500;font-size:11px}
+.srow b.near{color:var(--danger)}
+.yaml{margin:0;font-family:var(--font-mono);font-size:10.5px;line-height:1.5;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:6px 8px;white-space:pre;max-height:150px;overflow:auto;color:var(--text-secondary)}
+.sim2{position:relative}
+/* Calmer layout: stages, inbox, folds */
+.stages{display:grid;gap:4px}
+.stg{display:grid;grid-template-columns:18px 1fr auto;gap:2px 8px;align-items:center;text-align:left;border:1px solid transparent;background:none;border-radius:var(--radius);padding:7px 8px;color:var(--text-secondary)}
+.stg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.stg b{font-weight:600;color:var(--text-primary);font-size:12.5px}
+.stg small{grid-column:2/4;font-size:10.5px;color:var(--text-muted)}
+.stg[aria-current="true"]{background:var(--surface-3);border-color:var(--border)}
+.stg .n{font-size:10px;font-weight:600;background:var(--accent-solid);color:#fff;border-radius:99px;padding:0 6px}
+.subtabs{display:flex;gap:2px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:2px}
+.subtabs button{border:0;background:none;padding:4px 10px;border-radius:6px;font-size:12px;color:var(--text-secondary)}
+.subtabs button[aria-selected="true"]{background:var(--surface-1);color:var(--text-primary);font-weight:500;box-shadow:0 1px 2px var(--shadow)}
+.topstop{border:1px solid var(--danger);background:var(--danger-bg);color:var(--danger);border-radius:var(--radius);padding:3px 10px;font-weight:600;font-size:12px}
+.needs{border:1px solid var(--border-strong);background:var(--surface-1);border-radius:var(--radius);padding:3px 10px;font-size:12px;display:inline-flex;gap:6px;align-items:center}
+.needs .n{background:var(--accent-solid);color:#fff;border-radius:99px;padding:0 6px;font-size:10.5px;font-weight:600}
+.inbox{position:absolute;right:14px;top:42px;width:340px;background:var(--surface-1);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 12px 32px var(--shadow);padding:8px;z-index:25;display:grid;gap:6px}
+.inbox .it{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px;border-radius:8px;background:var(--surface-2)}
+.inbox .it small{grid-column:1;color:var(--text-muted);font-size:11px}
+.inbox .it .btn{grid-row:1/3;grid-column:2}
+.attn{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.attn .card{border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:var(--surface-1);display:grid;gap:6px;align-content:start}
+.attn .card.act{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.attn .card b{font-size:13px}
+.attn .card span{font-size:12px;color:var(--text-secondary)}
+.attn .card .btn{justify-self:start}
+.nextfix{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:8px;background:var(--warning-bg);font-size:12.5px}
+.nextfix.ok{background:var(--success-bg)} .nextfix.bad{background:var(--danger-bg)}
+details.more{border:1px solid var(--border);border-radius:8px;background:var(--surface-1)}
+details.more > summary{cursor:pointer;list-style:none;padding:9px 12px;font-size:12.5px;font-weight:500;color:var(--text-secondary);display:flex;align-items:center;gap:8px}
+details.more > summary::-webkit-details-marker{display:none}
+details.more > summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+details.more[open] > summary::before{transform:rotate(45deg)}
+details.more[open] > summary{border-bottom:1px solid var(--border)}
+details.more > .in{padding:12px;display:grid;gap:12px}
+details.more > .in > .box{border:0;padding:0}
+.slot{cursor:pointer}
+.slot.sel{outline:2px solid var(--accent);outline-offset:1px}
+/* Focus mode for 3D views */
+.app.f3 .rail,.app.f3 .panel,.app.f3 .chat,.app.f3 .statusbar,.app.f3 .mhead,.app.f3 .chat-collapsed{display:none}
+.app.f3 .main{position:relative}
+.app.f3 .main-scroll{overflow:hidden}
+.app.f3 .view3.fz{position:absolute;inset:0;height:auto;border:0;border-radius:0;z-index:5}
+.fbtn{position:absolute;right:10px;bottom:8px;z-index:3}
+.ftool{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:3;background:var(--surface-1);border:1px solid var(--border-strong);border-radius:99px;padding:4px 10px;box-shadow:0 6px 18px var(--shadow)}
+.flayers{position:absolute;left:10px;bottom:34px;z-index:3;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 10px;max-width:60%}
+/* Robot builder */
+.bview{height:380px}
+.bview .vfloat{width:226px;padding:8px}
+.bview .hud .pill{font-size:10.5px}
+.ghost{position:absolute;transform:translate(-50%,-50%);border:1px dashed var(--accent);background:var(--surface-1);color:var(--accent);border-radius:99px;padding:1px 8px;font-size:10.5px;white-space:nowrap;z-index:1;opacity:.92}
+.ghost.rec{border-color:var(--text-muted);color:var(--text-secondary)}
+.ghost.sel{background:var(--accent);color:#fff}
+.bview.drop{outline:2px dashed var(--accent);outline-offset:-4px}
+.mounts{display:grid;gap:4px}
+.mount{display:grid;grid-template-columns:1fr auto;gap:2px 6px;text-align:left;border:1px solid var(--border);background:var(--surface-2);border-radius:var(--radius);padding:6px 8px;font-size:11.5px}
+.mount[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-bg)}
+.mount small{grid-column:1/3;color:var(--text-secondary);font-size:10.5px;line-height:1.35}
+.mount .w{grid-column:1/3;color:var(--warning);font-size:10.5px}
+.bgoal{display:flex;gap:8px;align-items:center}
+.bgoal input[type=text]{flex:1;min-width:0;font:13px var(--font-ui);color:var(--text-primary);background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius);padding:6px 9px}
+.bgoal select{font:12px var(--font-ui);color:var(--text-primary);background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius);padding:5px}
+.builder{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px}
+.lib{border:1px solid var(--border);border-radius:var(--radius);padding:8px;max-height:446px;overflow:auto;background:var(--surface-1)}
+.lib .lbl{margin:6px 0 4px}
+.part{border:1px solid var(--border);border-radius:var(--radius);padding:5px 7px;font-size:11px;line-height:1.35;background:var(--surface-2);cursor:grab;display:grid;gap:1px;margin-bottom:4px;text-align:left;width:100%}
+.part:hover{border-color:var(--accent)}
+.part.used{border-color:var(--accent);background:var(--accent-bg)}
+.part .c{font-family:var(--font-mono);color:var(--text-muted);font-size:10px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;border:1px dashed var(--border-strong);border-radius:8px;background:var(--surface-2);align-content:start}
+.slot{border:1px solid var(--border);border-radius:var(--radius);padding:7px;background:var(--surface-1);min-height:62px;display:grid;gap:2px;align-content:start;font-size:11.5px;position:relative}
+.slot.empty{border-style:dashed;color:var(--text-muted);background:transparent}
+.slot.target{outline:2px solid var(--accent);outline-offset:1px}
+.slot.bad{border-color:var(--danger);box-shadow:inset 3px 0 0 var(--danger)} .slot.warn{border-color:var(--warning);box-shadow:inset 3px 0 0 var(--warning)}
+.slot .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.slot .c{font-family:var(--font-mono);font-size:10px;color:var(--text-muted)}
+.slot .x{position:absolute;top:3px;right:3px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tile{border:1px solid var(--border);border-radius:var(--radius);padding:8px;background:var(--surface-1)}
+.tile b{display:block;font:600 16px var(--font-brand);font-variant-numeric:tabular-nums}
+.tile span{font-size:10.5px;color:var(--text-muted)}
+.tile.bad b{color:var(--danger)} .tile.ok b{color:var(--success)} .tile.warn b{color:var(--warning)}
+.checks{display:grid;gap:4px;font-size:12px}
+.checks div{display:flex;gap:6px;align-items:flex-start}
+td.best{color:var(--success);font-weight:600}
+.sim2 canvas{cursor:default}
+.view3{position:relative;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface-2);height:460px}
+.view3 canvas{border:0;border-radius:0;width:100%;height:100%}
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.hud .pill{background:var(--surface-1);border:1px solid var(--border)}
+.hint{position:absolute;left:10px;bottom:8px;font-size:10.5px;color:var(--text-muted);background:var(--surface-1);padding:2px 6px;border-radius:4px}
+.layers{display:grid;gap:4px}
+.layers label{display:flex;align-items:center;gap:7px;font-size:12px}
+.layers input{accent-color:var(--accent-solid)}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+.factors{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.factor{display:grid;gap:3px;font-size:11.5px}
+.factor b{font-family:var(--font-mono);font-weight:500;font-size:11px;color:var(--text-secondary)}
+.bar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent-solid)}
+.bar i.ok{background:var(--success)} .bar i.warn{background:var(--warning)}
+.steps3{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.s3{border:1px solid var(--border);border-radius:var(--radius);padding:9px;display:grid;gap:4px;align-content:start;background:var(--surface-1)}
+.s3 .k{font-family:var(--font-mono);font-size:10px;color:var(--text-muted)}
+.s3 b{font-size:12px} .s3 span{font-size:11px;color:var(--text-secondary)}
+.s3.done{border-color:var(--success)} .s3.run{border-color:var(--accent)}
+.tree{font-family:var(--font-mono);font-size:11.5px;line-height:1.7;white-space:pre;color:var(--text-secondary);overflow-x:auto}
+.gate{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius);background:var(--warning-bg);font-size:12.5px}
+/* Add a robot, changes and composer */
+.wiz{display:flex;gap:6px;flex-wrap:wrap}
+.wiz button{border:1px solid var(--border);background:var(--surface-1);border-radius:99px;padding:3px 10px;font-size:11.5px;color:var(--text-secondary)}
+.wiz button.done{border-color:var(--success);color:var(--success)} .wiz button[aria-current="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-bg);font-weight:600}
+.flowline{display:flex;gap:6px;align-items:stretch;flex-wrap:nowrap}
+.flowline .s3{flex:1}
+.diff{font-family:var(--font-mono);font-size:11px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:8px;white-space:pre;overflow:auto;line-height:1.55}
+.diff .add{color:var(--success)} .diff .del{color:var(--danger)} .diff .hd{color:var(--text-muted)}
+.form{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:center;font-size:12.5px}
+.form label{color:var(--text-secondary)}
+.form input[type=text],.form input[type=number],.form select,.form textarea{width:100%;font:12.5px var(--font-ui);color:var(--text-primary);background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius);padding:5px 8px}
+.form .sec{grid-column:1/-1;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin-top:6px;border-top:1px solid var(--border);padding-top:8px}
+.radios{display:flex;gap:10px}
+.modal.wide{width:620px;max-height:720px;overflow:auto}
+@media (prefers-reduced-motion:reduce){.step.run .ic{animation:none}}
+</style>
+
+<div class="note">
+  <div>
+    <h1>KOY IDE 2 Robotics</h1>
+    <p>Mockup with sample data; nothing is built. Four stages on the left: <b>Build</b>, <b>Test</b>, <b>Run</b>, <b>Improve</b>. Anything waiting for you is under <b>Needs you</b> at the top.</p>
+  </div>
+  <div class="switch" role="group" aria-label="View">
+    <button id="v-app" aria-pressed="true">Mockup</button>
+    <button id="v-road" aria-pressed="false">Roadmap</button>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+<div class="app" id="app" role="region" aria-label="KOY IDE 2 window mockup">
+  <div class="topbar">
+    <div class="dots"><i></i><i></i><i></i></div>
+    <div class="brand"><span class="ring"></span>KOY IDE 2</div>
+    <span class="proj">Project <b id="proj">afliz-robot</b></span>
+    <span class="proj">Branch <b>main</b></span>
+    <div class="sp"></div>
+    <button class="needs" id="needs" aria-haspopup="true" aria-expanded="false">Needs you <span class="n" id="needs-n">2</span></button>
+    <button class="topstop" id="stop" title="Same as /robot stop. Software only: the hardware e-stop is the real safety.">Stop motors</button>
+    <span class="pill acc">KOY AI Router</span>
+  </div>
+  <div class="inbox" id="inbox" hidden role="dialog" aria-label="Needs you"></div>
+  <div class="body">
+    <nav class="rail" aria-label="Views">
+      <button class="rail-btn" title="Explorer" aria-label="Explorer"><svg viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/></svg></button>
+      <button class="rail-btn" title="Source control" aria-label="Source control"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8"/><path d="M18 10a6 6 0 0 1-6 6H8"/></svg></button>
+      <button class="rail-btn" title="Agents" aria-label="Agents"><svg viewBox="0 0 24 24"><rect x="6" y="7" width="12" height="11" rx="2"/><path d="M12 7V4"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/></svg></button>
+      <button class="rail-btn" title="Tasks" aria-label="Tasks"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg></button>
+      <button class="rail-btn" title="Connections" aria-label="Connections"><svg viewBox="0 0 24 24"><path d="M7 12l5 5"/><path d="M17 12l-5-5"/><path d="M8.5 13.5L5 17a2 2 0 0 0 2.8 2.8l3.5-3.5"/><path d="M15.5 10.5L19 7a2 2 0 0 0-2.8-2.8L12.7 7.7"/></svg></button>
+      <button class="rail-btn active new" title="Robotics (new)" aria-label="Robotics, new" aria-current="true"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></button>
+    </nav>
+
+    <aside class="panel" aria-label="Side panel">
+      <div class="panel-title">Robotics <span class="pill n" style="margin-inline-start:auto">2 robots</span></div>
+      <button class="rb" id="r-desk" aria-pressed="true"><span class="n">Afliz desk robot</span><span class="m">ESP32-S3 · Rust · ota_1</span><span><span class="pill ok"><span class="d"></span>USB connected</span></span></button>
+      <button class="rb" id="r-agv" aria-pressed="false"><span class="n">AGV-01</span><span class="m">ESP32-S3 · ESP-IDF</span><span><span class="pill ok"><span class="d"></span>Wi-Fi · bay B</span></span></button>
+      <div class="panel-sub">Work</div>
+      <nav id="cats" class="stages" aria-label="Stages"></nav>
+    </aside>
+
+    <main class="main">
+      <div class="mhead">
+        <h2 id="mtitle">Run</h2>
+        <div class="subtabs" id="subtabs" role="tablist" aria-label="Views"></div>
+        <span class="pill ok" id="rstate"><span class="d"></span>/dev/cu.usbmodem1101</span>
+        <div class="sp"></div>
+        <button class="btn" id="b-sim">Run sim</button>
+        <button class="btn primary" id="b-flash">Flash…</button>
+      </div>
+      <div class="main-scroll" id="pane"></div>
+    </main>
+
+    <section class="chat" aria-label="Chat">
+      <div class="chat-head">
+        <strong style="flex:1;font-size:12.5px">Chat</strong>
+        <span class="route">Orchestrator → Firmware</span>
+        <button class="icon-btn" aria-label="History"><svg viewBox="0 0 24 24"><path d="M12 8v4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4M3 4v5h5"/></svg></button>
+        <button class="icon-btn" aria-label="New session" id="newchat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <div class="stabs" role="tablist"><div class="stab active" role="tab" aria-selected="true" id="stab">Robot: look toward voice</div><div class="stab" role="tab" aria-selected="false">Fix README build path</div></div>
+      <div class="chat-body" id="cbody" aria-live="polite"></div>
+      <div class="chat-input">
+        <div class="suggest-menu" id="menu" hidden role="listbox" aria-label="Commands"></div>
+        <textarea id="ta" rows="1" placeholder="Message KOY — / for commands, @ for files" aria-label="Chat message" aria-autocomplete="list"></textarea>
+        <button class="btn primary" id="send" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </section>
+  </div>
+  <footer class="statusbar"><span>main · 0 changes</span><span id="sb-robot">Robot: Afliz desk robot · USB</span><span class="right">Gateway connected</span></footer>
+
+  <div class="scrim" id="scrim" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mh">
+      <h3 id="mh"><span class="pill warn">Hardware action</span>Flash the robot</h3>
+      <dl id="mdl"></dl>
+      <label class="check"><input type="checkbox" id="watch"> <span>I'm next to the robot and watching it. It may move as soon as it restarts.</span></label>
+      <div class="muted small">This approval covers one flash and expires in 5 minutes. The previous firmware is kept for a one-click rollback.</div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" id="m-cancel">Cancel</button>
+        <button class="btn primary" id="m-ok" disabled>Approve and flash</button>
+      </div>
+    </div>
+  </div>
+  <div class="scrim" id="compose" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="ch">
+      <h3 id="ch">New task <span class="pill n">Task Composer</span></h3>
+      <div class="form">
+        <label for="c-goal">Goal</label><textarea id="c-goal" rows="2">Start the brake ramp on the ToF event, not the next control cycle</textarea>
+        <label for="c-agent">Agent</label><select id="c-agent"><option>Firmware (Implement)</option><option>Troubleshooter</option><option>World Builder (Explore)</option><option>Calibration (Quality)</option></select>
+        <label for="c-appr">Approval</label><select id="c-appr"><option>Approve every change (required: motion code)</option></select>
+        <label for="c-base">Base branch</label><select id="c-base"><option>main</option></select>
+        <div class="sec">Robot</div>
+        <label for="c-robot">Robot</label><select id="c-robot"><option>AGV-01</option><option>Afliz desk robot</option><option>Virtual: KOY AGV twin</option></select>
+        <label>Stage</label><div class="radios"><label><input type="radio" name="stg" checked> sim</label><label><input type="radio" name="stg"> bench</label><label><input type="radio" name="stg"> floor</label></div>
+        <label for="c-world">World</label><select id="c-world"><option>bay-b@v3</option><option>small-warehouse (ready-made)</option></select>
+        <label>Scenarios that must pass</label><div class="small"><label><input type="checkbox" checked> stop-before-obstacle</label> · <label><input type="checkbox" checked> a-to-dock</label> · <label><input type="checkbox"> bumper-hit</label></div>
+        <label for="c-rand">Randomized runs</label><input type="number" id="c-rand" value="200" min="0" max="1000">
+        <label for="c-hw">Hardware actions</label><select id="c-hw"><option>None (agents can only ask)</option><option>Ask me each time</option></select>
+        <label for="c-dev">Device access</label><select id="c-dev"><option>Read-only serial</option><option>Read and write (bench only)</option></select>
+      </div>
+      <div class="small muted">Runs in its own worktree on an agent/… branch. The scenarios and randomized runs become its acceptance criteria.</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" id="c-draft">Save as draft</button><button class="btn" id="c-cancel">Cancel</button><button class="btn primary" id="c-go">Launch task</button></div>
+    </div>
+  </div>
+  <div class="toasts" id="toasts" role="status"></div>
+</div>
+</div>
+
+<section id="road" class="road" hidden aria-label="Roadmap">
+  <div class="gates">
+    <div class="lbl" style="margin-bottom:8px">Where this plan is</div>
+    <div class="flow">
+      <span class="now">PRD draft + mockup</span><em>→</em><span>Project 9: Validating</span><em>→</em><span>Owner approval</span><em>→</em><span>Backlog</span><em>→</em><span>TRD + task breakdown</span><em>→</em><span>Phase 0</span>
+    </div>
+  </div>
+  <div class="phases">
+    <article class="phase first">
+      <div class="k">PHASE 0 · BLOCKER</div><h3>Fix the harness</h3>
+      <ul><li>Serial monitors and sim runs as jobs agents start, read and stop</li><li>Enforce the sandbox and network access</li><li>Device access as its own permission</li></ul>
+      <span class="pill warn">From the Nov 4 audit</span>
+    </article>
+    <article class="phase">
+      <div class="k">PHASE 1 · THE FRAMEWORK</div><h3>Build with a robot, real or virtual</h3>
+      <ul><li>Virtual robots with trust labels: calibrated, unverified, generic</li><li>Add a robot: plug in, detect, list parts, ask the goal</li><li>Set up a place from the chat; ready-made and generated worlds</li><li>Robotics category, <span class="mono">robot.yaml</span>, <span class="mono">/robot</span>, flash approval, serial</li><li>Robot agents in the Task Composer; simulator report on every change</li></ul>
+      <span class="pill acc">afliz-robot stays its own repo</span>
+    </article>
+    <article class="phase">
+      <div class="k">PHASE 2 · THE CORE</div><h3>3D twin, close to reality</h3>
+      <ul><li>Scan a real place into a layered 3D world, and the robot's own body</li><li>Health and incidents: physical vs software, decided by replay</li><li>Calibrate the twin from real runs (inner factors)</li><li>Randomize light, friction, blur, payload, people (outer factors)</li><li>Replay real runs in sim; gate the real floor on ≥ 95 % agreement</li></ul>
+      <span class="pill acc">Measured per scenario</span>
+    </article>
+    <article class="phase">
+      <div class="k">PHASE 3</div><h3>Bigger robots, fleets</h3>
+      <ul><li>micro-ROS bridge to ROS 2</li><li>VDA 5050 fleet view</li><li>Hardware-in-the-loop bench</li></ul>
+      <span class="pill n">Needs Linux decision</span>
+    </article>
+  </div>
+  <div class="gates cmds">
+    <div class="lbl" style="margin-bottom:8px">The /robot chat command (new)</div>
+    <table id="cmdtable"></table>
+  </div>
+  <div class="gates">
+    <div class="lbl" style="margin-bottom:8px">Open questions for you</div>
+    <ol class="qs">
+      <li>AGV firmware in C (ESP-IDF) or Rust? micro-ROS and the AprilTag library favour C.</li>
+      <li>Which plan includes Robotics?</li>
+      <li>Does Linux come back for Robotics? ROS 2 is Linux-first.</li>
+      <li>Is the AGV its own board, separate from the desk robot?</li>
+      <li>Own small 2D simulator, or an existing one for Phase 3?</li>
+    </ol>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const $=s=>document.getElementById(s);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let robot='agv', cat='overview', raf=0, focus3d=false;
+const focusBtn=()=>`<button class="btn sm fbtn" data-focus="1" title="${focus3d?'Exit focus (Esc)':'Focus: the 3D view fills the window'}">${focus3d?'Exit focus':'Focus'}</button>`;
+function setFocus(on){focus3d=on;$('app').classList.toggle('f3',on);renderPane();}
+const STAGES=[['build','Build','Design the robot',[['build','Robot builder'],['virtual','Virtual robots'],['add','Add a real robot']],'<path d="M14 6l4 4-8 8H6v-4z"/><path d="M3 21h18"/>'],
+ ['test','Test','Try it in a world',[['world','3D world'],['sim','2D check'],['scan','Places']],'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'],
+ ['run','Run','The real robot',[['overview','Status'],['serial','Serial'],['tele','Telemetry'],['bench','Bench tests']],'<path d="M5 3l14 9-14 9z"/>'],
+ ['improve','Improve','Fix it, close the gap',[['health','Health and incidents'],['work','Changes and agents'],['acc','Sim vs real']],'<path d="M3 12h4l2-5 4 10 2-5h6"/>']];
+const stageOf=c=>STAGES.find(st=>st[3].some(v=>v[0]===c))||STAGES[2];
+const OPEN=new Set();
+const more=(id,title,body)=>`<details class="more" data-more="${id}" ${OPEN.has(id)?'open':''}><summary>${title}</summary><div class="in">${body}</div></details>`;
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.more){d.open?OPEN.add(d.dataset.more):OPEN.delete(d.dataset.more);}},true);
+function needsList(){const L=[];
+ if(!applied)L.push(['Review the brake fix for AGV-01','INC-13 · passed 200/200 in the simulator',()=>{robot='agv';renderSide();renderChat();go('work');},'Review']);
+ else L.push(['Flash 9f2c1ab to AGV-01','Only while someone is watching the robot',()=>{robot='agv';renderSide();renderChat();go('overview');openFlash();},'Flash…']);
+ L.push(['Replace AGV-01\'s left tyre','INC-14 · speed held at 0.3 m/s until you approve',()=>{robot='agv';incSel='INC-14';renderSide();renderChat();go('health');},'Open']);
+ return L;}
+function renderNeeds(){const L=needsList();$('needs-n').textContent=L.length;
+ $('inbox').innerHTML=L.map((x,i)=>`<div class="it"><b>${x[0]}</b><small>${x[1]}</small><button class="btn sm primary" data-need="${i}">${x[3]}</button></div>`).join('')+'<div class="small muted" style="padding:2px 6px">Everything that waits for a person appears here, and nowhere else first.</div>';}
+function statusStrip(){
+ const C=robot==='agv'?[
+  [!applied?'act':'',!applied?'A fix is ready for review':'A fix is ready to flash',!applied?'INC-13 brake ramp: 200/200 in the simulator.':'Commit 9f2c1ab. Flash only while watching.',!applied?['Review','work']:['Flash…','flash']],
+  ['act','Repair needed','Left tyre worn 1.1 mm. Speed held at 0.3 m/s.',['See incident','health']],
+  ['','Last test','Simulator 7/8 · stop-before-obstacle failed before the fix.',['Open 3D world','world']]]
+ :[['','Healthy','Running 64448e0 · wake 30/30, no false wakes.',['Telemetry','tele']],
+  ['act','Watching','Pan stops 2° short of 120°.',['See incident','health']],
+  ['','In progress','Wake-word fix being tested on the virtual robot.',['Changes','work']]];
+ return `<div class="attn">${C.map(c=>`<div class="card ${c[0]}"><b>${c[1]}</b><span>${c[2]}</span><button class="btn sm ${c[0]?'primary':''}" data-go="${c[3][1]}">${c[3][0]}</button></div>`).join('')}</div>`;}
+
+
+/* Scale the fixed-size window to the page width */
+function fit(){const st=$('stage'),s=Math.min(1,st.clientWidth/1280);$('app').style.transform=`scale(${s})`;st.style.height=(780*s)+'px';}
+addEventListener('resize',fit);
+
+const ICON={overview:'<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>',sim:'<path d="M3 7h18v10H3z"/><path d="M7 7v10M11 7v10M15 7v10"/>',tele:'<path d="M4 19V5"/><path d="M4 15l4-4 4 3 7-8"/>',serial:'<path d="M5 7l5 5-5 5"/><path d="M12 17h7"/>',bench:'<path d="M9 3h6M10 3v6l-5 10a1 1 0 0 0 1 1.5h12a1 1 0 0 0 1-1.5L14 9V3"/>'};
+ICON.world='<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>';
+ICON.scan='<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/>';
+ICON.acc='<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>';
+ICON.health='<path d="M3 12h4l2-5 4 10 2-5h6"/>';
+ICON.build='<path d="M14 6l4 4-8 8H6v-4z"/><path d="M12 8l4 4"/><path d="M3 21h18"/>';
+ICON.virtual='<rect x="4" y="6" width="16" height="11" rx="2" stroke-dasharray="3 2"/><path d="M9 20h6"/>';
+ICON.work='<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 6h4a4 4 0 0 1 4 4"/>';
+ICON.add='<path d="M12 5v14M5 12h14"/>';
+const CATS=[['overview','Overview'],['build','Robot builder'],['health','Health and incidents'],['work','Changes and agents'],['world','3D world'],['scan','Places'],['acc','Sim vs real'],['virtual','Virtual robots'],['sim','Quick 2D check'],['tele','Telemetry'],['serial','Serial'],['bench','Bench tests']];
+const TITLES={build:'Robot builder',virtual:'Virtual robots',work:'Changes and agents',add:'Add a robot',overview:'Overview',health:'Health and incidents',world:'3D world',scan:'Places',acc:'Sim vs real',sim:'Quick 2D check',tele:'Telemetry',serial:'Serial',bench:'Bench tests'};
+
+const COMMANDS=[
+ ['/robot','Robots in this project and their status'],
+ ['/robot build <what it is for>','Assemble a robot from parts for a goal, then compare and test it'],
+ ['/robot virtual [robot]','Pick a virtual robot to build and test with no hardware'],
+ ['/robot add','Plug in a robot and detect it, or add a virtual one'],
+ ['/robot status [robot]','Connection, firmware, limits and the last test results'],
+ ['/robot new <template>','Add a robot from a template (esp32s3-agv, esp32s3-desk)'],
+ ['/robot sim [scenario]','Run the simulator; scenarios live in sim/scenarios/'],
+ ['/robot sim --randomize <n>','Run a scenario n times with lighting, friction, blur, payload and people varied'],
+ ['/robot world scan','Turn a phone LiDAR scan or video into the 3D world, then label it'],
+ ['/robot world survey','Drive the robot slowly to measure where every floor tag really is'],
+ ['/robot calibrate','Fit the twin to real recordings: motors, sensors, delays'],
+ ['/robot compare <run>','Replay a real run in the simulator and show where they differ'],
+ ['/robot health','Health of each part, warnings from telemetry, open incidents'],
+ ['/robot scan body','Compare a new 3D scan of the robot with its baseline'],
+ ['/robot incident <id>','Show how an incident was classified and who is fixing it'],
+ ['/robot bench','Run the bench tests on the real robot (hardware action)'],
+ ['/robot flash [robot]','Build, then flash after your approval (hardware action)'],
+ ['/robot serial [--wait <text>]','Show the serial log, or wait until a line appears'],
+ ['/robot send <command>','Send one command, checked against robot.yaml limits'],
+ ['/robot rollback','Flash the previous firmware (hardware action)'],
+ ['/robot stop','Stop the motors now (software stop)'],
+];
+const BASE=[['/task','Create and manage agent tasks'],['/git','Source control — the whole Git command line'],['/run','Run a command in the project (tests, lint, build…)'],['/troubleshoot','Find and fix problems with the Troubleshooter'],['/pipeline','Run a pipeline from koy.yaml']];
+
+const R={
+ desk:{name:'Afliz desk robot',short:'desk',proj:'afliz-robot',state:['ok','/dev/cu.usbmodem1101'],build:'build 64448e0 · bench PASS',sb:'Robot: Afliz desk robot · USB',
+  files:['robot.yaml','koy.yaml','firmware/src/main.rs','firmware/src/wake.rs','tools/robot.py','wifi.local.toml · secret','backup/ · secret'],
+  flash:[['Device','Afliz desk robot · /dev/cu.usbmodem1101'],['Build','afliz-robot.bin · 64448e0'],['Region','ota_1 @ 0x500000 · allowed in robot.yaml'],['Tests','bench PASS · wake 30/30, 0/12 false'],['Safety review','No motion code changed']]},
+ agv:{name:'AGV-01',short:'agv',proj:'agv-esp32',state:['ok','Wi-Fi · bay B'],build:'build a91c2e7 · sim 7/8',sb:'Robot: AGV-01 · Wi-Fi',
+  files:['robot.yaml','koy.yaml','firmware/main/control.c','firmware/main/estimator.c','firmware/main/vision_tags.c','firmware/main/mission.c','sim/scenarios/a-to-dock.yaml'],
+  flash:[['Device','AGV-01 · over Wi-Fi (OTA)'],['Build','agv.bin · a91c2e7'],['Region','app @ 0x10000'],['Tests','sim 7/8 · “stop 10 cm before obstacle” fails'],['Safety review','Required: speed limit changed']]}
+};
+
+/* ---------- Chat ---------- */
+const chat={desk:[],agv:[]};
+function seed(){
+ chat.desk=[
+  {u:'Make the robot look toward me when it hears “Hey KOY”.'},
+  {a:'I\'ll plan it for the desk robot. Pan stays inside 50–130° from <code>robot.yaml</code>, and it goes through the virtual robot before the real one.',
+   plan:[['done','Firmware: wake → pan toward the louder side','Firmware'],['done','Virtual robot: pan stays in 50–130','Quality'],['done','Safety review: servo limits unchanged','AIOps'],['gate','Flash ota_1: needs you, watching','You'],['','Bench: wake trial on the robot','Quality']],
+   acts:['/robot flash desk','/robot sim'],model:'via KOY AI Router · Orchestrator'}];
+ chat.agv=[
+  {u:'The AGV drifts after 3 m between tags.'},
+  {a:'The estimator applies tag fixes when they finish processing, about 90 ms late. Plan: timestamp frames at capture and apply each fix at that time.',
+   plan:[['done','Firmware: timestamp camera frames','Firmware'],['done','Sim: A→B→dock, 2% wheel slip','Quality'],['run','Sim: stop 10 cm before obstacle','Quality'],['','Safety review: speed limit change','AIOps'],['gate','Flash: blocked until sim passes','You']],
+   acts:['/robot sim a-to-dock','/robot serial'],model:'via KOY AI Router · Orchestrator'}];
+}
+function renderChat(){
+ const b=$('cbody');
+ b.innerHTML=chat[robot].map(m=>m.u?`<div class="msg user">${esc(m.u)}</div>`:
+  `<div class="msg agent">${m.a}${m.pre?`<pre>${esc(m.pre)}</pre>`:''}${m.plan?'<div class="plan">'+m.plan.map(s=>`<div class="step ${s[0]}"><span class="ic"></span><span>${s[1]}</span><span class="a">${s[2]}</span></div>`).join('')+'</div>':''}
+   ${m.acts?'<div class="suggest">'+m.acts.map(c=>`<button class="btn sm primary" data-cmd="${c}">▶ ${c}</button>`).join('')+'</div>':''}
+   ${m.model?`<div class="msg-model">${m.model}</div>`:''}</div>`).join('');
+ if(!chat[robot].length) b.innerHTML=`<div class="welcome"><div class="t">What are we building?</div><div class="small">Ask anything, type / for commands and @ to mention a file.</div>
+   <div class="chips">${['/robot status','/robot sim','Why does the robot miss “Hey KOY” after a restart?','/robot send pan 140'].map(x=>`<button class="chip" data-cmd="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`;
+ b.scrollTop=1e6;
+}
+function reply(m){chat[robot].push(m);renderChat();}
+function run(text){
+ text=text.trim(); if(!text) return;
+ chat[robot].push({u:text}); renderChat();
+ const r=R[robot], p=text.split(/\s+/);
+ setTimeout(()=>{
+  if(/^move\b/i.test(text)&&cat==='build'){
+   const KW={front:/tof|front sensor|forward camera/i,down:/down|floor camera|camera/i,imu:/imu/i,battery:/battery/i,brain:/brain|esp32|board|pi\b/i,driver:/driver/i,estop:/e-?stop|stop button/i,extra:/lidar|rear tof|second tof|extra/i};
+   const mm=text.match(/^move (?:the )?(.+?) to (?:the )?(.+)$/i);const k=mm&&Object.keys(KW).find(k=>KW[k].test(mm[1])&&B.sel[k]);
+   if(!k){reply({a:'Tell me which fitted part and where, for example “move the camera to the centre” or “move the e-stop to the front”.'});return;}
+   const o=mountOpts(k),want=mm[2].toLowerCase(),key=Object.keys(o).find(x=>x.split('-').every(w=>want.includes(w.replace('center','cent'))))||Object.keys(o).find(x=>x.split('-').some(w=>want.includes(w.replace('center','cent'))));
+   if(!key){reply({a:`The ${SLOTS[k].toLowerCase()} can go: ${Object.values(o).map(v=>v.l.toLowerCase()).join(', ')}.`});return;}
+   B.mount[k]=key;B.slotSel=k;renderPane();const m=o[key];reply({a:`Moved the ${SLOTS[k].toLowerCase()}. Now: ${m.l.toLowerCase()}. ${m.warn?'<b>Note:</b> '+m.warn+' Checks updated.':m.why}`});return;}
+  if(/^where should the (.+) go\?$/i.test(text)){const nm=text.match(/^where should the (.+) go\?$/i)[1];const k=Object.keys(SLOTS).find(k=>SLOTS[k].toLowerCase()===nm);const o=k&&mountOpts(k);
+   reply({a:o?`Best spot: <b>${Object.values(o)[0].l.toLowerCase()}</b>. ${Object.values(o)[0].why}${Object.values(o).length>1?' Other options: '+Object.values(o).slice(1).map(v=>`${v.l.toLowerCase()} (${v.warn||v.why})`).join('; ')+'.':''}`:`The ${nm} has one place on this robot.`});return;}
+  if(/^(set up|generate)/i.test(text)){go('scan');reply({a:'<b>World Builder</b> is preparing it as a change to <code>world/</code>. You\'ll review the diff and see it in 3D world. Measured values from a scan replace these later.',model:'via KOY AI Router · World Builder'});return;}
+  if(/^(go between|voice desk|follow a line|experiment)/i.test(text)){reply({a:'Got it. I listed what this goal needs against what the robot has. The e-stop is missing, so it stays in the simulator and on the bench until one is fitted.'});return;}
+  if(p[0]!=='/robot'){
+   reply({a:`I'll treat this as a robot task for <b>${r.name}</b>: Firmware changes the code, Quality proves it in the simulator, and nothing is flashed until you approve it.`,
+    plan:[['run','Firmware: '+esc(text.slice(0,48)),'Firmware'],['','Simulator check','Quality'],['gate','Flash: needs you, watching','You']],acts:['/robot sim'],model:'via KOY AI Router · Orchestrator'});return;}
+  const sub=p[1]||'';
+  if(!sub){reply({a:'Robots in this project:',pre:'desk  Afliz desk robot  USB /dev/cu.usbmodem1101  64448e0  bench PASS\nagv   AGV-01            simulator only          a91c2e7  sim 7/8',acts:['/robot status','/robot sim']});return;}
+  if(sub==='status'){go('overview');reply({a:`<b>${r.name}</b> · ${r.state[1]} · ${r.build}. Limits and flash regions are open in Overview.`});return;}
+  if(sub==='sim'){if(p.includes('--randomize'))OPEN.add('w-rand');go('world');reply({a:p.includes('--randomize')?'Set the ranges under Outer factors, then press Run 200 randomized.':robot==='agv'?'Running <code>a-to-dock</code> in the 3D world of bay B. A person crosses the aisle: watch the robot stop.':'Running the desk twin: the head follows the voice inside 50–130°.',acts:['/robot sim --randomize 200','/robot compare last']});return;}
+  if(sub==='world'){go('scan');reply({a:'Upload the phone scan (LiDAR + video). KOY builds the mesh, proposes labels for you to confirm, then asks to drive the tag survey (a hardware action).',acts:['/robot world survey']});return;}
+  if(sub==='add'){addStep=0;go('add');reply({a:'Plug the robot in by USB. I\'ll only listen at first; anything that restarts or moves it asks you first.'});return;}
+  if(sub==='health'){go('health');reply({a:robot==='agv'?'Drive needs attention: left tyre worn 1.1 mm (body scan) and encoders disagree with the IMU on turns. Speed limit lowered to 0.3 m/s until it\'s replaced. 2 incidents open.':'Servos need watching: pan stops at 118° when asked for 120°. 1 incident open.',acts:['/robot incident '+(robot==='agv'?'INC-14':'INC-3')]});return;}
+  if(sub==='scan'&&p[2]==='body'){go('health');reply({a:'Scan the robot with the phone from all sides, wheels included. KOY lines it up with the baseline scan and marks every change over 0.5 mm.'});return;}
+  if(sub==='incident'){go('health');const id=(p[2]||'').toUpperCase();if(INC[robot].some(x=>x.id===id))incSel=id;renderPane();const x=INC[robot].find(i=>i.id===incSel);reply({a:`<b>${x.id}</b> · ${x.what}. Classified <b>${x.kind}</b>: ${x.why}`});return;}
+  if(sub==='calibrate'){go('acc');reply({a:'Fitting the twin to the last 20 real runs. Brake friction is the biggest gap: stop distance 19 cm in sim vs 21 cm real.'});return;}
+  if(sub==='compare'){go('acc');reply({a:'Replayed the last real run in the simulator with the same firmware and the same recorded inputs. Differences are in Sim vs real.'});return;}
+  if(sub==='serial'){go('serial');reply({a:'Serial log is open. KOY holds the port and shares it, so you and the agents read the same stream.'});return;}
+  if(sub==='bench'){go('bench');reply({a:'Bench tests need the real robot moving, so they need your approval first.',acts:['/robot flash']});return;}
+  if(sub==='flash'||sub==='rollback'){openFlash();reply({a:robot==='agv'?'Flash is blocked: the simulator scenario “stop 10 cm before obstacle” still fails.':'Waiting for your approval in the dialog. Nothing is written until you approve.'});return;}
+  if(sub==='stop'){toast('Stop sent');reply({a:'Stop sent. Motors are off. The hardware e-stop is still the real safety.'});return;}
+  if(sub==='send'){
+   const [c,vs]=[p[2],p[3]],v=+vs,lim={pan:[50,130],tilt:[70,110]}[c];
+   if(lim&&(v<lim[0]||v>lim[1])){reply({a:`Refused: <code>${c} ${v}</code> is outside ${lim[0]}–${lim[1]} in <code>robot.yaml</code>. Nothing was sent.`,acts:[`/robot send ${c} ${Math.min(lim[1],Math.max(lim[0],v))}`]});return;}
+   reply({a:`Moving the robot is a hardware action. Approve <code>${esc(p.slice(2).join(' '))}</code>?`,acts:['/robot stop']});return;}
+  if(sub==='build'){const d=p.slice(2).join(' ');if(d){B.desc=d;buildComplete('all');}go('build');reply({a:d?`Built a first version for “${esc(d)}”. Check the slots marked red or amber, compare frame materials, then test it in the simulator.`:'Describe what the robot is for, or drag parts into the slots.'});return;}
+  if(sub==='virtual'){
+   if(p.length<3){go('virtual');reply({a:'Pick a virtual robot, or add a base straight into the 3D world or the 2D check.'});return;}
+   const nm=p.slice(2).join(' '),base=/arm/i.test(nm)?'arm':/AGV|Go2/i.test(nm)?'w4':'w2';
+   const sens=/AGV twin/i.test(nm)?['tof','camd','imu','bump','enc']:/TurtleBot/i.test(nm)?['lidar','imu','enc']:/desk/i.test(nm)?['camf','imu']:[];
+   robot='agv';renderSide();renderChat();const id=addVR(base,-8.8,-4+(VR.length%7)*1.2,true);
+   if(id){const r=VR.find(v=>v.id===id);r.name=nm.replace(/^KOY /i,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-+$/,'');r.sensors=sens.map(t=>({t,yaw:0}));}
+   go('world');reply({a:`<b>${esc(nm)}</b> is in bay B's 3D world, selected. Add or aim sensors on its card, or turn on driving and use the arrow keys.`});return;}
+  if(sub==='new'){reply({a:'Templates: <code>esp32s3-agv</code> (ESP-IDF, FreeRTOS, AprilTag test task) and <code>esp32s3-desk</code> (Rust). Each adds <code>robot.yaml</code>, firmware, sim and pipelines.'});return;}
+  reply({a:`Unknown /robot command. Try <code>/robot</code> for the list.`});
+ },350);
+}
+
+/* Slash menu, like Suggest in Chat.tsx */
+const ta=$('ta'),menu=$('menu');let items=[],sel=0;
+function updMenu(){
+ const v=ta.value; $('send').disabled=!v.trim();
+ if(!v.startsWith('/')||v.includes('\n')){menu.hidden=true;return;}
+ const all=[...COMMANDS.map(c=>[...c,1]),...BASE.map(c=>[...c,0])];
+ items=v.trim()==='/'?[COMMANDS[0].concat(1),...BASE.map(c=>[...c,0])]:all.filter(c=>c[0].startsWith(v.split(' ').length>1?v.trim():v)||(v.startsWith('/robot')&&c[0].startsWith('/robot')&&c[0].includes(v.split(' ')[1]||'')));
+ if(!items.length){menu.hidden=true;return;}
+ sel=Math.min(sel,items.length-1);
+ menu.innerHTML=items.map((c,i)=>`<div class="suggest-item ${i===sel?'sel':''}" role="option" aria-selected="${i===sel}" data-i="${i}"><span class="suggest-title">${esc(c[0])}</span><span class="suggest-detail">${esc(c[1])}</span>${c[2]?'<span class="new">new</span>':''}</div>`).join('')+'<div class="suggest-foot">↑↓ to choose · Tab to complete · Enter to send</div>';
+ menu.hidden=false;
+}
+function pick(i){ta.value=items[i][0].split(/[\[<]/)[0].trimEnd()+' ';ta.focus();sel=0;updMenu();}
+ta.addEventListener('input',()=>{sel=0;updMenu();});
+ta.addEventListener('keydown',e=>{
+ if(!menu.hidden&&items.length){if(e.key==='ArrowDown'){sel=(sel+1)%items.length;updMenu();e.preventDefault();return;}
+  if(e.key==='ArrowUp'){sel=(sel-1+items.length)%items.length;updMenu();e.preventDefault();return;}
+  if(e.key==='Tab'){pick(sel);e.preventDefault();return;}
+  if(e.key==='Escape'){menu.hidden=true;return;}}
+ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+menu.addEventListener('mousedown',e=>{const it=e.target.closest('.suggest-item');if(it){e.preventDefault();pick(+it.dataset.i);}});
+function send(){const v=ta.value;ta.value='';menu.hidden=true;$('send').disabled=true;run(v);}
+$('send').onclick=send;
+$('cbody').addEventListener('click',e=>{const b=e.target.closest('[data-cmd]');if(b)run(b.dataset.cmd);});
+$('newchat').onclick=()=>{chat[robot]=[];$('stab').textContent='New session';renderChat();ta.focus();};
+
+/* ---------- Main views ---------- */
+const P={
+ desk_overview:()=>`
+  <div class="grid2">
+   <div class="box"><h3>Board · robot.yaml</h3><table>
+    <tr><th>Part</th><th>Pins</th></tr>
+    <tr><td>Servos</td><td class="mono">pan 11 · tilt 12 · 50 Hz</td></tr>
+    <tr><td>Mic INMP441</td><td class="mono">SCK 5 · WS 4 · SD 6 · 24 kHz</td></tr>
+    <tr><td>Speaker MAX98357A</td><td class="mono">BCLK 15 · LRC 16 · DIN 7</td></tr>
+    <tr><td>Screen ST7789 240×240</td><td class="mono">SPI3 · CLK 42 · MOSI 41 · DC 43 · RST 44</td></tr></table></div>
+   <div class="box"><h3>Limits and flash regions</h3><table>
+    <tr><th>Rule</th><th>Value</th><th></th></tr>
+    <tr><td>Pan</td><td class="mono">50–130°</td><td><span class="pill ok">enforced</span></td></tr>
+    <tr><td>Tilt</td><td class="mono">70–110°</td><td><span class="pill ok">enforced</span></td></tr>
+    <tr><td>ota_1 firmware</td><td class="mono">0x500000</td><td><span class="pill ok">writable</span></td></tr>
+    <tr><td>Speech model</td><td class="mono">0x900000</td><td><span class="pill ok">writable</span></td></tr>
+    <tr><td>otadata</td><td class="mono">0xe000</td><td><span class="pill warn">asks twice</span></td></tr>
+    <tr><td>Stock ota_0, nvs</td><td class="mono">—</td><td><span class="pill bad">refused</span></td></tr></table></div>
+  </div>
+  <div class="box"><h3>Runs with</h3><table>
+    <tr><td>Brain</td><td>KOY Agents, through the robot connector (pairing over USB)</td></tr>
+    <tr><td>Wake word</td><td class="mono">“Hey KOY” · on the chip · threshold 15%</td></tr>
+    <tr><td>Secrets</td><td class="mono">wifi.local.toml, backup/ · agents can't read them</td></tr></table></div>`,
+ agv_overview:()=>`
+  <div class="box"><h3>Task layout · ESP32-S3 (FreeRTOS)</h3>
+   <div class="cores">
+    <div class="core"><div class="lbl">Core 1 · real time</div>
+     <div class="task safe"><span>Safety supervisor</span><span class="p">prio 24</span></div>
+     <div class="task"><span>Motor PID 200 Hz</span><span class="p">prio 22</span></div>
+     <div class="task"><span>Odometry + estimator</span><span class="p">prio 20</span></div>
+     <div class="task"><span>Vision: tags 160×120</span><span class="p">prio 5</span></div></div>
+    <div class="core"><div class="lbl">Core 0 · comms</div>
+     <div class="task"><span>Wi-Fi stack</span><span class="p">system</span></div>
+     <div class="task"><span>Mission state machine</span><span class="p">prio 10</span></div>
+     <div class="task"><span>MQTT · VDA 5050 · OTA · logs</span><span class="p">prio 8</span></div></div>
+   </div>
+   <p class="muted small" style="margin:8px 0 0">Vision sits on core 1 at low priority, so control and safety preempt it and it doesn't compete with Wi-Fi.</p></div>
+  <div class="grid2">
+   <div class="box"><h3>Sensors</h3><table>
+    <tr><td>Camera</td><td>OV2640 → OV5640, downward, LED ring</td></tr>
+    <tr><td>Obstacles</td><td>VL53L5CX 8×8 ToF</td></tr><tr><td>Heading</td><td>BNO085 IMU</td></tr>
+    <tr><td>Odometry</td><td>Encoders on PCNT</td></tr><tr><td>Contact</td><td>Bumper → hardware e-stop</td></tr></table></div>
+   <div class="box"><h3>Checks before hardware</h3><table>
+    <tr><td>Motor driver vs 29.2 V charged pack</td><td><span class="pill warn">verify datasheet</span></td></tr>
+    <tr><td>Heartbeat watchdog on motor enable</td><td><span class="pill warn">not designed</span></td></tr>
+    <tr><td>Frame buffers in PSRAM</td><td><span class="pill ok">in template</span></td></tr></table></div>
+  </div>`,
+ agv_sim:()=>`${palette()}
+  <div class="sim2">
+   <div style="display:grid;gap:8px;align-content:start">
+    <canvas id="cv" width="640" height="420" aria-label="Top view of bay B: click to place, drag to move"></canvas>
+    <div class="row small muted" style="gap:14px"><span><i class="sw" style="background:var(--warning)"></i> odometry only</span><span><i class="sw" style="background:var(--accent)"></i> estimator with tag fixes</span><span>AGV-01 a-to-dock: odometry <b class="mono" id="s-odo">0 cm</b> · estimator <b class="mono" id="s-est">0 cm</b> · tags <b class="mono" id="s-tags">0</b></span><button class="btn sm" id="replay">Replay</button></div>
+   </div>
+   <div class="vfloat" id="vcard" ${VR.some(v=>v.id===vrSel)?'':'hidden'}>${vrCard()}</div>
+  </div>`,
+ desk_sim:()=>`
+  <div class="grid2">
+   <div class="box" style="display:grid;gap:10px;justify-items:start"><h3>Virtual desk robot</h3>
+    <canvas id="face" class="face" width="240" height="240" aria-label="Robot face"></canvas>
+    <div class="moods" id="moods">${['neutral','happy','sad','surprised','angry','sorry'].map((m,i)=>`<button aria-pressed="${i===1}" data-m="${m}">${m}</button>`).join('')}</div></div>
+   <div class="box" style="display:grid;gap:12px;align-content:start"><h3>Servos (virtual: nothing moves)</h3>
+    <div class="slider"><span>Pan</span><input type="range" id="pan" min="0" max="180" value="90"><b class="mono" id="panv">90°</b></div>
+    <div class="slider"><span>Tilt</span><input type="range" id="tilt" min="0" max="180" value="90"><b class="mono" id="tiltv">90°</b></div>
+    <div class="muted small">Allowed: pan 50–130°, tilt 70–110°. Drag past a limit to see KOY refuse it.</div>
+    <div class="log" id="vlog"><div class="muted">virtual robot ready</div></div></div>
+  </div>`,
+ tele:()=>`
+  <div class="box"><h3>${robot==='agv'?'Position error, last sim run (cm)':'Wake confidence, last bench run (%)'}</h3>
+   <canvas id="tc" width="900" height="240"></canvas></div>
+  ${more('t-topics','Topics and recordings',`<div class="grid2"><div class="box"><h3>Topics</h3><table>
+   ${(robot==='agv'?[['agv/state','idle → go-to-node → dock'],['agv/pose','x 3.41 · y 1.02 · θ 88°'],['agv/battery','26.4 V · 81 %'],['agv/faults','none']]:[['robot/wake','hits 30 · false 0'],['robot/face','speaking · happy'],['robot/servo','pan 92 · tilt 88'],['robot/net','Wi-Fi −58 dBm']]).map(t=>`<tr><td class="mono">${t[0]}</td><td>${t[1]}</td></tr>`).join('')}</table></div>
+   <div class="box"><h3>Recordings</h3><table><tr><td>run-2026-11-07-0912</td><td class="muted">4 min · read by Quality</td></tr><tr><td>run-2026-11-06-1640</td><td class="muted">12 min</td></tr></table></div></div>`)}`,
+ serial:()=>`<div class="log">${(robot==='desk'?[
+   ['','I (412) afliz: boot ota_1 64448e0'],['ok','ok ready'],['','I (1820) wake: listening, threshold 15%'],['a','> status   (Quality, via /robot send)'],['ok','ok pan 90 tilt 90 face sleeping volume 60'],
+   ['','I (90233) wake: hit “hey koy” conf 0.71'],['ok','ok face speaking happy'],['a','> pan 140   (Firmware)'],['err','refused by KOY: pan 140 is outside 50–130 (robot.yaml)'],['a','> pan 120   (Firmware, approved by you)'],['ok','ok pan 120']]
+  :[['','I (210) agv: sim build a91c2e7'],['','I (1003) est: tag 36h11 #14 fix dx=-1.8cm dy=0.6cm'],['w','W (4120) vision: blur, frame dropped (speed 0.42 m/s)'],['','I (4300) mission: go-to-node B'],['err','E (9211) safety: obstacle 14 cm, stop took 21 cm > 10 cm'],['a','Quality: scenario “stop 10 cm before obstacle” FAILED → Troubleshooter']]
+  ).map(l=>`<div class="${l[0]}">${esc(l[1])}</div>`).join('')}</div>
+  <div class="muted small">KOY holds the port and shares the stream with you and the agents, so two readers never split the data.</div>`,
+ bench:()=>`<div class="box"><h3>${robot==='desk'?'Bench thresholds · koy.yaml bench pipeline':'Simulator scenarios · sim/scenarios/'}</h3><table>
+   <tr><th>Check</th><th>Pass when</th><th>Last run</th></tr>
+   ${(robot==='desk'?[['Wake trial “Hey KOY”','≥ 29/30 wakes, 0 false','ok','30/30 · 0/12'],['Screen cost during TLS','≤ 3.0 s','ok','2.6 s'],['Day-long false wakes','≤ 2 per 8 h','n','not measured']]
+    :[['a-to-dock, 2% slip','error ≤ 5 cm at dock','ok','3.1 cm'],['Tag blur at 0.5 m/s','≥ 80% tags read','ok','86%'],['Stop before obstacle','stop ≤ 10 cm','bad','21 cm'],['Bumper hit','motors off ≤ 50 ms','ok','12 ms']]).map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td><span class="pill ${r[2]}">${r[3]}</span></td></tr>`).join('')}</table></div>`
+};
+
+/* ---------- 3D world, scan and map, sim vs real ---------- */
+const FACT=[['lux','Light','lx',50,1000,400],['fr','Floor friction','μ',0.3,0.9,0.6],['spd','Speed','m/s',0.2,1.0,0.5],['kg','Payload','kg',0,50,20],['wear','Tag wear','%',0,60,10]];
+const fv={};FACT.forEach(f=>fv[f[0]]=f[5]);
+/* ---------- Virtual robots you build in the world ---------- */
+const OBST=[[-6,-2.6,4,1],[-6,2.6,4,1],[0,2.6,4,1],[6,2.6,4,1],[2,-2,1.2,1],[-3,-5.2,1.2,1]].map(([x,z,w,d])=>({x,z,w,d}));
+const ROUTE=[[-8.5,0],[-3,0],[-3,-4.2],[3,-4.2],[3,0],[8.6,0]];
+const BASES={w2:{name:'2-wheel base',w:.6,d:.45,color:'--accent-solid'},w4:{name:'4-wheel base',w:.9,d:.6,color:'--gold'},arm:{name:'Arm on a base',w:.6,d:.6,color:'--success'}};
+const SENS={tof:{name:'ToF 8×8',range:1.4,fov:45,col:'--warning'},camf:{name:'Camera, forward',range:3,fov:60,col:'--accent'},camd:{name:'Camera, down',col:'--success'},lidar:{name:'2D lidar',range:4,fov:360,col:'--text-muted'},imu:{name:'IMU',col:'--warning'},bump:{name:'Bumper',col:'--danger'},enc:{name:'Wheel encoders',col:'--success'}};
+const BD=r=>r.dim?{...BASES[r.base],...r.dim}:BASES[r.base];
+let VR=[{id:1,name:'vbot-1',base:'w2',x:-8.8,z:-1,h:0,sensors:[{t:'tof',yaw:0},{t:'imu',yaw:0}]}],vrSel=null,vrN=1,placing=null,drive=false,vrDirty=true;
+const hitAt=(x,z)=>Math.abs(x)>9.95||Math.abs(z)>5.95||OBST.some(o=>Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2);
+const rayDist=(x,z,a,max)=>{for(let d=.05;d<max;d+=.04){if(hitAt(x+Math.cos(a)*d,z-Math.sin(a)*d))return d;}return max;};
+const sensAngles=(r,s)=>{const S=SENS[s.t],n=s.t==='lidar'?72:15,base=r.h+s.yaw*Math.PI/180;return Array.from({length:n},(_,i)=>S.fov===360?base+i/n*2*Math.PI:base+(i/(n-1)-.5)*S.fov*Math.PI/180);};
+const rangeOf=(r,s)=>{const S=SENS[s.t];if(!S.range)return null;return Math.min(...sensAngles(r,s).map(a=>rayDist(r.x,r.z,a,S.range)));};
+function addVR(base,x,z,quiet){
+ if(hitAt(x,z)){toast('That spot is taken: pick open floor');return null;}
+ const id=++vrN+100;VR.push({id,name:'vbot-'+(VR.length+1),base,x,z,h:0,sensors:(base==='w2'?['imu','enc']:base==='w4'?['enc']:[]).map(t=>({t,yaw:0}))});
+ vrSel=id;placing=null;if(!quiet){vrChanged();toast('Placed. Add sensors on the card.');}return id;}
+const fmtR=v=>v===null?'':v.toFixed(2)+' m';
+function yamlOf(r){const B=BD(r);return `robots:\n  - id: ${r.name}\n    virtual: true          # nothing real moves\n    base: ${r.base==='w2'?'two-wheel':r.base==='w4'?'four-wheel':'arm-on-base'}\n    size_m: [${B.w}, ${B.d}]\n    sensors:${r.sensors.length?'':' []'}\n${r.sensors.map(s=>`      - ${s.t}${SENS[s.t].range?`: { aim_deg: ${s.yaw}, range_m: ${SENS[s.t].range} }`:''}`).join('\n')}`;}
+function vrCard(){
+ const r=VR.find(v=>v.id===vrSel);
+ if(!r)return '<div class="small muted">Add a robot from the bar above, then click it to fit sensors.</div>';
+ const have=new Set(r.sensors.map(s=>s.t));
+ return `<div class="vcard">
+  <div class="head"><input type="text" id="vr-name" value="${esc(r.name)}" aria-label="Robot name"><span class="pill n">${BD(r).name}</span><div style="flex:1"></div><button class="icon-btn" data-vr="close" aria-label="Close the card"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="small muted">Virtual · generic · drag it to move${drive?' · arrow keys drive it':''}</div>
+  <div class="lbl">Sensors · live readings</div>
+  <div>${r.sensors.length?r.sensors.map((s,i)=>{const S=SENS[s.t],v=rangeOf(r,s);return `<div class="srow"><span class="sw" style="background:var(${S.col})"></span><span class="grow">${S.name}</span>${S.range?`<b data-rd="${i}" class="${v<S.range-.05?'near':''}">${fmtR(v)}</b>`:''}${S.range&&S.fov<360?`<input type="range" min="-180" max="180" step="15" value="${s.yaw}" data-yaw="${i}" aria-label="Aim ${S.name}" title="Aim">`:''}<button class="icon-btn" data-rm="${i}" aria-label="Remove ${S.name}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;}).join(''):'<div class="small muted">No sensors yet.</div>'}</div>
+  <div class="lbl">Add a sensor</div>
+  <div class="moods">${Object.keys(SENS).filter(k=>!have.has(k)||k==='tof'||k==='camf').map(k=>`<button data-add="${k}">+ ${SENS[k].name}</button>`).join('')}</div>
+  <div class="row"><button class="btn sm ${drive?'primary':''}" data-vr="drive">${drive?'Stop driving':'Drive with arrow keys'}</button><button class="btn sm" data-vr="save">Save to robot.yaml</button><button class="btn sm" data-vr="del">Remove</button></div>
+  ${more('vr-yaml','robot.yaml entry',`<pre class="yaml" id="vr-yaml">${esc(yamlOf(r))}</pre>`)}</div>`;}
+function palette(){return `<div class="palette" id="palette"><span class="lbl">Add a robot</span>${Object.entries(BASES).map(([k,b])=>`<button class="btn sm ${placing===k?'primary':''}" data-place="${k}">+ ${b.name}</button>`).join('')}<span class="small muted">${placing?'Now click open floor to place it · Esc cancels':'Click a robot to select it · drag to move it'}</span></div>`;}
+function vrChanged(){vrDirty=true;const c=$('vcard');if(c){c.innerHTML=vrCard();c.hidden=!VR.some(v=>v.id===vrSel);}const pl=$('palette');if(pl)pl.outerHTML=palette();}
+function updReadouts(){const r=VR.find(v=>v.id===vrSel);if(!r)return;document.querySelectorAll('#vcard [data-rd]').forEach(el=>{const s=r.sensors[+el.dataset.rd];if(!s)return;const v=rangeOf(r,s);el.textContent=fmtR(v);el.classList.toggle('near',v<SENS[s.t].range-.05);});}
+$('pane').addEventListener('click',e=>{
+ const t=e.target.closest('[data-place],[data-add],[data-rm],[data-vr]');if(!t)return;
+ if(t.dataset.place){placing=placing===t.dataset.place?null:t.dataset.place;vrChanged();return;}
+ const r=VR.find(v=>v.id===vrSel);if(!r)return;
+ if(t.dataset.add){r.sensors.push({t:t.dataset.add,yaw:0});vrChanged();}
+ else if(t.dataset.rm!==undefined){r.sensors.splice(+t.dataset.rm,1);vrChanged();}
+ else if(t.dataset.vr==='close'){vrSel=null;drive=false;vrChanged();}
+ else if(t.dataset.vr==='del'){VR=VR.filter(v=>v!==r);vrSel=VR.length?VR[VR.length-1].id:null;drive=false;vrChanged();}
+ else if(t.dataset.vr==='drive'){drive=!drive;vrChanged();if(drive)toast('Arrow keys or WASD drive '+r.name);}
+ else if(t.dataset.vr==='save'){toast('robot.yaml change ready to review');reply({a:`<b>${esc(r.name)}</b> goes into <code>robot.yaml</code> as a virtual robot with ${r.sensors.length} sensor${r.sensors.length===1?'':'s'}. It's a change you review in Changes and agents.`,pre:yamlOf(r)});}
+});
+$('pane').addEventListener('input',e=>{
+ const r=VR.find(v=>v.id===vrSel);if(!r)return;
+ if(e.target.dataset&&e.target.dataset.yaw!==undefined){r.sensors[+e.target.dataset.yaw].yaw=+e.target.value;vrDirty=true;}
+ else if(e.target.id==='vr-name'){r.name=e.target.value.trim()||r.name;}
+ else return;
+ const y=$('vr-yaml');if(y)y.textContent=yamlOf(r);updReadouts();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&placing){placing=null;vrChanged();return;}
+ if(!drive||robot!=='agv'||!(cat==='world'||cat==='sim'))return;
+ if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;
+ const r=VR.find(v=>v.id===vrSel);if(!r)return;
+ let f=0,turn=0;
+ if(['ArrowUp','w','W'].includes(e.key))f=.1;else if(['ArrowDown','s','S'].includes(e.key))f=-.08;
+ else if(['ArrowLeft','a','A'].includes(e.key))turn=.14;else if(['ArrowRight','d','D'].includes(e.key))turn=-.14;else return;
+ e.preventDefault();r.h+=turn;
+ if(f){const B=BD(r),nx=r.x+Math.cos(r.h)*f,nz=r.z-Math.sin(r.h)*f,edge=Math.sign(f)*B.w/2;
+  if(hitAt(nx+Math.cos(r.h)*edge,nz-Math.sin(r.h)*edge)){toast(r.sensors.some(s=>s.t==='bump')?'Bumper hit: virtual motors off':'Collision. A bumper or ToF would have caught this.');return;}
+  r.x=nx;r.z=nz;}
+ updReadouts();
+});
+
+const LAYERS=()=>robot==='agv'?[['geo','Scanned building','--text-muted'],['tags','Floor tags (surveyed)','--text-primary'],['nav','VDA 5050 route','--accent-solid'],['zones','Slow and no-go zones','--danger'],['actors','People','--text-secondary'],['real','Real run (recorded)','--gold'],['sens','Sensor views','--warning']]
+  :[['geo','Scanned desk','--text-muted'],['actors','Person speaking','--text-secondary'],['sens','Mic direction and servo range','--warning'],['real','Real head angle (recorded)','--gold']];
+P.world=()=>`${robot==='agv'&&!focus3d?palette():''}
+ <div class="w3">
+  <div class="view3 fz" id="v3">${focus3d&&robot==='agv'?'<div class="ftool">'+palette()+'</div>':''}${focus3d?`<div class="flayers"><div class="layers" id="layers">${LAYERS().map(l=>`<label><input type="checkbox" checked data-l="${l[0]}"><span class="sw" style="background:var(${l[2]})"></span>${l[1]}</label>`).join('')}</div></div>`:''}${focusBtn()}<div class="hud" id="hud"><span class="pill acc" id="h-state">${robot==='agv'?'Driving a-to-dock':'Listening'}</span><span class="pill n" id="h-pos">—</span></div><div class="hint">Drag to orbit · scroll to zoom · click a robot to select it${focus3d?" · Esc exits focus":""}</div>${robot==='agv'?'<div class="vfloat" id="vcard"'+(VR.some(v=>v.id===vrSel)?'':' hidden')+'>'+vrCard()+'</div>':''}</div>
+  <div class="col">${focus3d?'':more('w-layers','Layers and world facts',`<div class="box legend"><div class="layers" id="layers">
+   ${LAYERS().map(l=>`<label><input type="checkbox" checked data-l="${l[0]}"><span class="sw" style="background:var(${l[2]})"></span>${l[1]}</label>`).join('')}</div>
+   <div class="stat" style="margin-top:6px"><span>World</span><b>${robot==='agv'?'bay-b v3':'desk v1'}</b></div>
+   <div class="stat"><span>Scan error</span><b>${robot==='agv'?'±1.8 cm':'±0.6 cm'}</b></div>
+   <div class="stat"><span>Physics step</span><b>1 ms</b></div>
+   <div class="stat"><span>Twin fit</span><b>${robot==='agv'?'92 %':'96 %'}</b></div></div>`)}</div>
+ </div>
+ ${more('w-rand','Randomized runs: light, friction, speed, payload, tag wear',`<div class="box">
+  <div class="factors">${FACT.map(f=>`<label class="factor">${f[1]} <b id="fv-${f[0]}">${fv[f[0]]} ${f[2]}</b><input type="range" id="f-${f[0]}" min="${f[3]}" max="${f[4]}" step="${f[4]<=1?0.05:1}" value="${fv[f[0]]}"></label>`).join('')}</div>
+  <div class="row" style="margin-top:10px"><button class="btn primary" id="rand">Run 200 randomized</button><div class="bar" style="flex:1"><i id="rbar" style="width:0"></i></div><b class="mono small" id="rres">not run</b></div>
+  <div class="small muted" id="rfail" style="margin-top:6px"></div></div>`)}`;
+P.scan=()=>`
+ <div class="box"><h3>Set up a place · start in the chat</h3>
+  <div class="grid2"><div><div class="small muted" style="margin-bottom:6px">Ready-made worlds (CC0 materials, CC-BY objects)</div><div class="chips" style="justify-content:flex-start;margin:0">${['Desk','Home','Classroom','Small warehouse'].map(x=>`<button class="chip" data-cmd="Set up a ${x.toLowerCase()} world">${x}</button>`).join('')}</div></div>
+  <div class="form" style="grid-template-columns:110px 1fr"><label for="g-a">Aisles</label><input type="number" id="g-a" value="6"><label for="g-r">Rack length</label><input type="text" id="g-r" value="4 m"><label for="g-p">People</label><input type="number" id="g-p" value="3"><label></label><button class="btn" data-cmd="Generate a warehouse with 6 aisles, racks 4 m, 3 people, dock east">Generate world</button></div></div></div>
+ ${more('sc-scan','Scan a real place instead (Phase 2): steps, storage and layers',`<div class="box"><h3>From a real place to a 3D world · ${robot==='agv'?'Warehouse bay B':'Owner\'s desk'}</h3>
+  <div class="steps3">
+   ${[['done','1 · CAPTURE','Walk it with a phone','LiDAR scan + 4K video, 6 min. Gives the mesh and photos.'],
+      ['done','2 · CLEAN','Mesh and collision','Remove noise, flatten the floor, simplify shapes for physics.'],
+      ['done','3 · LABEL','Objects and zones','KOY proposes racks, pallets, doors, dock; you confirm each.'],
+      ['run','4 · SURVEY','Tag positions','Robot drives at 0.2 m/s; sightings + odometry solved together. ±4 mm.'],
+      ['','5 · MEASURE','Materials and light','Floor push test for friction, lux at 12 points, ToF on dark and shiny surfaces.'],
+      ['','6 · VERIFY','Check route','Robot drives a known route; KOY replays it and scores sim vs real.']].map(s=>`<div class="s3 ${s[0]}"><span class="k">${s[1]}</span><b>${s[2]}</b><span>${s[3]}</span></div>`).join('')}
+  </div></div>
+ <div class="grid2">
+  <div class="box"><h3>How the world is stored · world/</h3><div class="tree">world/
+├─ world.yaml        layers, origin, units (m), version
+├─ visual.glb        textured mesh, for camera images
+├─ collision.glb     simple shapes, for physics
+├─ objects.yaml      rack, pallet, door, dock: pose, size, mass
+├─ tags.yaml         tag id → pose ± uncertainty
+├─ materials.yaml    friction, reflectivity, lux map
+├─ zones.yaml        no-go, slow, people areas
+├─ actors.yaml       people and forklifts: routes, speeds
+└─ layout.lif.json   VDA 5050 nodes and edges</div>
+   <div class="small muted" style="margin-top:6px">The raw scan stays outside git (large files); everything above is versioned and reviewed like code.</div></div>
+  <div class="box"><h3>Layers and what each one feeds</h3><table>
+   <tr><th>Layer</th><th>Feeds</th></tr>
+   <tr><td>Geometry</td><td>Collisions, ToF ranges, camera images</td></tr>
+   <tr><td>Semantics</td><td>Scenarios (“pallet in aisle”), object detection tests</td></tr>
+   <tr><td>Fiducials</td><td>Tag fixes for the estimator, with real placement error</td></tr>
+   <tr><td>Materials and light</td><td>Wheel slip, ToF dropouts, blur and exposure</td></tr>
+   <tr><td>Zones and route</td><td>Mission planning, speed limits, VDA 5050 orders</td></tr>
+   <tr><td>Actors</td><td>People crossing, forklifts, blocked aisles</td></tr></table></div>
+ </div>`)}`;
+P.acc=()=>{
+ const m=robot==='agv'?[['Final position at dock','3.1 cm','3.6 cm',94,1],['Stop distance before obstacle','19 cm','21 cm',90,1],['Tag read rate at 0.5 m/s','86 %','83 %',96,0],['Peak motor current','4.1 A','4.3 A',95,0],['Capture → tag fix delay','90 ms','92 ms',98,0],['Bumper → motors off','12 ms','12 ms',100,1]]
+  :[['Pan angle reached','120°','118°',98,1],['Servo settle time','180 ms','210 ms',86,0],['Wake confidence, 1 m','71 %','68 %',96,0],['Face frame time during TLS','2.6 s','2.6 s',100,0]];
+ const cal=robot==='agv'?[['Camera','Checkerboard: lens 0.31 px error, rolling shutter 28 ms, exposure vs lux'],['ToF VL53L5CX','Noise ±8 mm per zone, dropouts on dark and shiny surfaces'],['IMU BNO085','Gyro bias 0.02°/s, noise fitted from a 2 h still recording'],['Encoders + motors','2048 CPR; slip by floor; torque and friction from step tests'],['Firmware timing','Delays and jitter measured from ESP32 traces'],['Battery','Sag 1.2 V at 6 A, by charge level']]
+  :[['Servos','Speed and overshoot from step tests at 50 Hz'],['Mic INMP441','Room noise 50–100 Hz, gain at 15 cm and 1 m'],['Screen','Frame cost measured during TLS']];
+ return `
+ <div class="gate"><span class="pill ${robot==='agv'?'warn':'ok'}">${robot==='agv'?'Not ready for the real floor':'Ready for the desk'}</span><span>${robot==='agv'?'Safety measures need ≥ 95 % agreement. Stop distance is at 90 %: the twin brakes better than the robot, so it is calibrating brake friction from the last 6 runs.':'Every safety measure is above 95 %.'}</span></div>
+ <div class="box"><h3>Sim vs real · same scenario, same firmware, recorded run replayed</h3><table>
+  <tr><th>Measure</th><th>Sim</th><th>Real</th><th style="width:34%">Agreement</th><th></th></tr>
+  ${m.map(r=>`<tr><td>${r[0]}${r[4]?' <span class="pill bad" style="font-size:9.5px">safety</span>':''}</td><td class="mono">${r[1]}</td><td class="mono">${r[2]}</td><td><div class="row"><div class="bar" style="flex:1"><i class="${r[3]>=95?'ok':'warn'}" style="width:${r[3]}%"></i></div><b class="mono small">${r[3]}%</b></div></td><td>${r[4]&&r[3]<95?'<span class="pill warn">calibrating</span>':''}</td></tr>`).join('')}</table></div>
+ ${more('acc-cal','How the twin was calibrated, and what it caught',`<div class="grid2">
+  <div class="box"><h3>Inner factors · calibrated from the real robot</h3><table>${cal.map(c=>`<tr><td>${c[0]}</td><td class="small">${c[1]}</td></tr>`).join('')}</table></div>
+  <div class="box"><h3>The number that matters</h3>
+   <div style="font:600 30px var(--font-brand)">${robot==='agv'?'11 of 12':'5 of 5'}</div>
+   <div class="small muted">real failures that the simulator showed first (${robot==='agv'?'92':'100'} %). The one it missed: a wet patch near the door, now added to materials.yaml.</div>
+   <div class="small" style="margin-top:8px">Agreement = 1 − |sim − real| ÷ real, per measure, over the last 20 real runs.</div></div>
+ </div>`)}`;};
+
+/* ---------- Robot builder ---------- */
+const SLOTS={frame:'Frame',battery:'Battery',brain:'Brain',motor:'Motors',wheel:'Wheels',driver:'Motor driver',buck:'5 V supply',estop:'E-stop',bump:'Bumper',front:'Front sensor',down:'Down camera',imu:'IMU',extra:'Extra'};
+const PARTS=[
+ {id:'f_al',slot:'frame',name:'Aluminium extrusion deck',cost:45,kg:2.1,strength:60,note:'stiff, easy to change'},
+ {id:'f_st',slot:'frame',name:'Steel tube deck',cost:30,kg:4.8,strength:120,note:'strong, heavy, needs welding'},
+ {id:'f_ply',slot:'frame',name:'Plywood deck, 12 mm',cost:15,kg:2.6,strength:40,note:'cheap, swells when wet'},
+ {id:'f_pla',slot:'frame',name:'3D-printed PLA deck',cost:20,kg:1.4,strength:15,note:'fast to try, creeps under load'},
+ {id:'m_12',slot:'motor',name:'12 V gear motors + encoders (pair)',cost:20,kg:.4,volt:12,a:5,torque:1.0,rpm:110,pins:4},
+ {id:'m_24',slot:'motor',name:'24 V 80 W gear motors + encoders (pair)',cost:90,kg:2.4,volt:24,a:16,torque:8,rpm:120,pins:4},
+ {id:'m_hub',slot:'motor',name:'24 V BLDC hub motors 6.5″ (pair)',cost:160,kg:3.2,volt:24,a:30,torque:12,rpm:300,hub:1,r:.0825,pins:6},
+ {id:'w_65',slot:'wheel',name:'65 mm rubber wheels + caster',cost:6,kg:.1,r:.0325},
+ {id:'w_125',slot:'wheel',name:'125 mm polyurethane wheels + casters',cost:18,kg:.5,r:.0625},
+ {id:'w_150',slot:'wheel',name:'150 mm pneumatic wheels + casters',cost:25,kg:.9,r:.075},
+ {id:'d_l298',slot:'driver',name:'Dual driver 2 A, up to 46 V',cost:4,kg:.03,vmax:46,amax:4},
+ {id:'d_bts',slot:'driver',name:'2× BTS7960 43 A, up to 27.5 V',cost:12,kg:.1,vmax:27.5,amax:86},
+ {id:'d_h20',slot:'driver',name:'Dual H-bridge 20 A, 6–30 V',cost:35,kg:.08,vmax:30,amax:40},
+ {id:'d_bldc',slot:'driver',name:'Dual BLDC driver 15 A, 24–48 V',cost:70,kg:.3,vmax:48,amax:30,bldc:1},
+ {id:'b_12',slot:'battery',name:'12 V Li-ion 3S, 5 Ah (60 Wh)',cost:35,kg:.35,nom:11.1,vmax:12.6,wh:60,amax:10},
+ {id:'b_24s',slot:'battery',name:'24 V LiFePO4 + BMS, 10 Ah (256 Wh)',cost:120,kg:2.6,nom:25.6,vmax:29.2,wh:256,amax:20},
+ {id:'b_24l',slot:'battery',name:'24 V LiFePO4 + BMS, 20 Ah (512 Wh)',cost:200,kg:5,nom:25.6,vmax:29.2,wh:512,amax:40},
+ {id:'p_buck',slot:'buck',name:'5 V 3 A buck converter',cost:6,kg:.02},
+ {id:'c_s3',slot:'brain',name:'ESP32-S3, 16 MB + 8 MB PSRAM',cost:8,kg:.01,w:.5,pins:33},
+ {id:'c_pi',slot:'brain',name:'ESP32-S3 + Raspberry Pi 5 (ROS 2)',cost:90,kg:.1,w:6,pins:33},
+ {id:'s_estop',slot:'estop',name:'Mushroom e-stop + contactor on motor power',cost:20,kg:.3,pins:1},
+ {id:'s_bump',slot:'bump',name:'Front bumper switches',cost:5,kg:.1,pins:2},
+ {id:'s_tof',slot:'front',name:'ToF 8×8 (VL53L5CX)',cost:15,kg:.005,i2c:'0x29',w:.3},
+ {id:'s_camf',slot:'front',name:'Camera forward (OV5640)',cost:15,kg:.01,pins:16,w:.5},
+ {id:'s_c2640',slot:'down',name:'Camera down (OV2640) + LED ring',cost:12,kg:.02,pins:16,w:1.5},
+ {id:'s_c5640',slot:'down',name:'Camera down (OV5640) + LED ring',cost:18,kg:.02,pins:16,w:1.8},
+ {id:'s_bno',slot:'imu',name:'IMU (BNO085)',cost:25,kg:.005,i2c:'0x4A',w:.1},
+ {id:'s_lidar',slot:'extra',name:'2D lidar, 360°',cost:99,kg:.19,w:2.5,pins:2},
+ {id:'s_tof2',slot:'extra',name:'Second ToF, rear (VL53L5CX)',cost:15,kg:.005,i2c:'0x29',w:.3}];
+const PT=id=>PARTS.find(x=>x.id===id);
+const B={slotSel:null,cam:null,desc:'Carry 20 kg totes between racks for 6 hours indoors at 0.5 m/s',opt:'cost',sel:{frame:'f_ply',motor:'m_12',wheel:'w_65',driver:'d_l298',battery:'b_12',brain:'c_s3',front:'s_tof'},vars:[],dragging:null};
+function reqOf(d){const n=(re,def)=>{const m=d.match(re);return m?parseFloat(m[1]):def;};return {kg:n(/(\d+(?:\.\d+)?)\s*kg/i,10),h:n(/(\d+(?:\.\d+)?)\s*(?:h\b|hours?)/i,4),v:n(/(\d+(?:\.\d+)?)\s*m\/s/i,.5),out:/outdoor|outside/i.test(d),tags:/tag|grid|rack|station|between|agv/i.test(d),map:/map|lidar|ros/i.test(d)};}
+const MOUNTS={
+ front:{'front-center':{l:'Front centre, 6 cm above the deck',p:[.27,.06,0],why:'Clear view ahead and above the bumper; centred, so both front corners are covered.'},
+        'front-left':{l:'Front left corner',p:[.26,.06,-.15],why:'Covers the left corner well.',warn:'The right front corner is blind.'},
+        'top-mast':{l:'On a mast, 30 cm up',p:[.05,.32,0],why:'Sees over low objects.',warn:'Misses obstacles lower than about 25 cm.'}},
+ down:{'under-front':{l:'Under the front, 4 cm above the floor',p:[.18,-.045,0],why:'Sees a floor tag before the wheels reach it; the LED ring evens out the light.'},
+       'under-center':{l:'Under the centre',p:[0,-.045,0],why:'Least blur when turning.',warn:'Sees tags later, so fixes arrive later.'}},
+ imu:{'center':{l:'Centre, on top of the battery',p:[0,.085,0],why:'On the turning axis, so turning adds no false acceleration; clear of the battery.'},
+      'front':{l:'Front right',p:[.2,.012,.12],why:'Out of the way of other parts.',warn:'Off the turning axis: heading gets noisy on turns.'}},
+ battery:{'center-low':{l:'Centre, low',p:[0,.04,0],why:'The heaviest part sits between the drive wheels, so they keep their grip.'},
+          'rear':{l:'Rear',p:[-.17,.04,0],why:'Frees the centre for a payload tray.',warn:'Weight moves onto the rear caster: less grip on the drive wheels.'}},
+ brain:{'front-right':{l:'Front right',p:[.12,.012,.12],why:'Short cables to the camera and the ToF.'},
+        'rear-right':{l:'Rear right',p:[-.15,.012,.12],why:'Further from motor noise.',warn:'Camera cable over 20 cm: check the signal.'}},
+ driver:{'rear-left':{l:'Rear left, by the battery',p:[-.15,.016,-.13],why:'Short, thick power wires to the battery and motors.'},
+         'front-left':{l:'Front left',p:[.12,.016,-.13],why:'Easier to reach for wiring.',warn:'Motor power wires pass the brain: electrical noise.'}},
+ buck:{'by-battery':{l:'Next to the battery',p:[-.04,.01,-.14],why:'Short wire from the battery.'}},
+ estop:{'rear-top':{l:'Rear, on top',p:[-.22,.06,.14],why:'Easy to hit as the robot drives away from you, and easy to see.'},
+        'front-top':{l:'Front, on top',p:[.2,.06,.14],why:'Easy to hit as it comes toward you.',warn:'Hard to reach once it has driven past you.'}},
+ bump:{'front-edge':{l:'Front edge, low, full width',p:[.29,-.02,0],why:'Touches an obstacle first, below the ToF.'}},
+ extra:{'top-mast':{l:'On a mast, 30 cm up',p:[0,.3,0],why:'A full 360° view over every other part.'},
+        'front-low':{l:'Front, low',p:[.24,.05,0],why:'Sees low obstacles.',warn:'The robot body blocks about half of the lidar view.'},
+        'rear-center':{l:'Rear centre',p:[-.28,.06,0],why:'Covers reversing, back to back with the front ToF.'}}};
+B.mount={};B.pos={};B.deck={L:.6,W:.44};
+const MOVABLE=['front','down','imu','battery','brain','driver','buck','estop','extra'];
+const SH={battery:.07,driver:.03,buck:.015,brain:.012,imu:.01,estop:.05,front:.02,extra:.04};
+const SZ={battery:[.18,.13],driver:[.08,.06],buck:[.04,.03],brain:[.07,.05],imu:[.025,.025],estop:[.06,.06],front:[.03,.03],extra:[.08,.08]};
+function geom(sel){
+ const Mo=sel.motor?PT(sel.motor):null,Wh=sel.wheel?PT(sel.wheel):null;
+ const r=Mo&&Mo.hub?Mo.r:Wh?Wh.r:.05,deckY=Math.max(r,.05)+.04,L=B.deck.L,W=B.deck.W;
+ const at=k=>{if(B.pos[k])return [B.pos[k][0],deckY+B.pos[k][1],B.pos[k][2]];const m=mountOf(k);return m?[m.p[0]*L/.6,deckY+m.p[1],m.p[2]*W/.44]:null;};
+ return {r,deckY,L,W,at};}
+function cgOf(sel,req){
+ const G=geom(sel);let M=0,x=0,y=0,z=0;
+ const addm=(kg,p)=>{M+=kg;x+=kg*p[0];y+=kg*p[1];z+=kg*p[2];};
+ Object.entries(sel).forEach(([k,id])=>{if(!id)return;const pt=PT(id);const p=k==='frame'?[0,G.deckY-.015,0]:(k==='motor'||k==='wheel')?[0,G.r,0]:(G.at(k)||[0,G.deckY,0]);addm(pt.kg*(k==='frame'?(G.L*G.W)/(.6*.44):1),p);});
+ addm(req.kg,[0,G.deckY+.1,0]);
+ return M?{x:x/M,y:y/M,z:z/M,M}:{x:0,y:0,z:0,M:0};}
+function posChecks(sel,req){
+ const G=geom(sel),C=[],P=k=>sel[k]?G.at(k):null,cm=v=>Math.round(v*100);
+ const imu=P('imu');if(imu){const off=Math.hypot(imu[0],imu[2]);if(off>.06)C.push(['warn',`IMU is ${cm(off)} cm off the turning axis: heading gets noisy on turns`,['imu']]);}
+ const fr=P('front');if(fr){const back=G.L/2-fr[0];if(back>.06)C.push(['warn',`Front sensor is ${cm(back)} cm back from the front edge: the body blocks part of its view`,['front']]);if(Math.abs(fr[2])>.08)C.push(['warn',`Front sensor is ${cm(Math.abs(fr[2]))} cm off centre: the far front corner is blind`,['front']]);if(fr[1]-G.deckY>.25)C.push(['warn','Front sensor is over 25 cm up: it misses low obstacles',['front']]);}
+ const dn=P('down');if(dn&&dn[0]<.08)C.push(['warn','Down camera is behind the front: it sees floor tags later',['down']]);
+ const es=P('estop');if(es){const edge=Math.min(G.L/2-Math.abs(es[0]),G.W/2-Math.abs(es[2]));if(edge>.08)C.push(['warn',`E-stop is ${cm(edge)} cm in from the edge: hard to reach in a hurry`,['estop']]);}
+ const br=P('brain'),dr=P('driver');if(br&&dr){const d=Math.hypot(br[0]-dr[0],br[2]-dr[2]);if(d<.12)C.push(['warn',`Motor driver is ${cm(d)} cm from the brain: electrical noise`,['driver']]);}
+ if(br)['front','down'].forEach(k=>{const q=P(k);if(q&&sel[k]!=='s_tof'){const d=Math.hypot(br[0]-q[0],br[1]-q[1],br[2]-q[2]);if(d>.25)C.push(['warn',`Camera cable about ${cm(d)} cm: check the signal`,[k]]);}});
+ const ex=P('extra');if(ex&&sel.extra==='s_lidar'&&ex[1]-G.deckY<.15)C.push(['warn','Lidar sits low: the robot body blocks part of its view',['extra']]);
+ const top=MOVABLE.filter(k=>sel[k]&&k!=='down'&&!(k==='extra'&&sel.extra==='s_lidar')&&P(k)&&P(k)[1]-G.deckY<.2);
+ for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++){const a=P(top[i]),b=P(top[j]),sa=SZ[top[i]],sb=SZ[top[j]];if(Math.abs(a[0]-b[0])<(sa[0]+sb[0])/2-.005&&Math.abs(a[2]-b[2])<(sa[1]+sb[1])/2-.005&&Math.abs(a[1]-b[1])<(SH[top[i]]+SH[top[j]])/2)C.push(['warn',`${SLOTS[top[i]]} overlaps the ${SLOTS[top[j]].toLowerCase()}`,[top[i],top[j]]]);}
+ MOVABLE.forEach(k=>{const q=P(k),z=SZ[k]||[.03,.03];if(q&&k!=='down'&&(Math.abs(q[0])+z[0]/2>G.L/2+.01||Math.abs(q[2])+z[1]/2>G.W/2+.01))C.push(['warn',`${SLOTS[k]} hangs over the edge of the deck`,[k]]);});
+ const cg=cgOf(sel,req),ce=cgOf(sel,{...req,kg:0}),wx=Math.abs(ce.x)>Math.abs(cg.x)?ce:cg,wz=Math.abs(ce.z)>Math.abs(cg.z)?ce:cg,when=c=>c===ce&&ce!==cg?' when empty':'';
+ if(Math.abs(wx.x)>.06)C.push(['warn',`Weight sits ${cm(Math.abs(wx.x))} cm toward the ${wx.x>0?'front':'rear'}${when(wx)}: less grip on the drive wheels`,['battery']]);
+ if(Math.abs(wz.z)>.03)C.push(['warn',`Weight sits ${cm(Math.abs(wz.z))} cm to the ${wz.z>0?'right':'left'}${when(wz)}: the robot pulls to one side`,['battery']]);
+ const track=G.W+.06;if(cg.y>0&&(track/2)/cg.y<1.2)C.push(['warn',`Tall for its width (centre of gravity ${cm(cg.y)} cm up, track ${cm(track)} cm): may tip in fast turns`,['frame']]);
+ return C;}
+const mountOpts=k=>{if(k==='extra'){const x=B.sel.extra&&PT(B.sel.extra);return x&&x.id==='s_tof2'?{'rear-center':MOUNTS.extra['rear-center']}:{'top-mast':MOUNTS.extra['top-mast'],'front-low':MOUNTS.extra['front-low']};}return MOUNTS[k]||null;};
+const mountOf=k=>{const o=mountOpts(k);if(!o)return null;const key=B.mount[k]&&o[B.mount[k]]?B.mount[k]:Object.keys(o)[0];return {key,...o[key]};};
+const REQUIRED=['frame','motor','wheel','driver','battery','buck','brain','estop'];
+function bcard(){
+ const k=B.slotSel;if(!k)return '';
+ const x=B.sel[k]?PT(B.sel[k]):null,o=mountOpts(k),m=mountOf(k);
+ return `<div class="vfloat" id="bcard"><div class="vcard">
+  <div class="head"><b>${SLOTS[k]}</b><div style="flex:1"></div><button class="icon-btn" data-bslot="" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  ${x?`<div class="small">${esc(x.name)} <span class="muted mono">$${x.cost} · ${x.kg} kg</span></div>`:`<div class="small muted">Empty. Pick a part on the left, or drag one onto the robot.</div>`}
+  <div class="lbl">${x?'Swap for':'Parts that fit'}</div><div class="moods">${PARTS.filter(q=>q.slot===k&&q.id!==B.sel[k]).map(q=>`<button data-bpart="${q.id}">${esc(q.name)} · $${q.cost}</button>`).join('')}</div>
+  ${x&&k==='frame'?`<div class="lbl">Deck size</div><label class="slider" style="grid-template-columns:52px 1fr 48px">Length<input type="range" min="0.4" max="1" step="0.02" value="${B.deck.L}" data-deck="L"><b class="mono" id="dk-L">${Math.round(B.deck.L*100)} cm</b></label><label class="slider" style="grid-template-columns:52px 1fr 48px">Width<input type="range" min="0.3" max="0.7" step="0.02" value="${B.deck.W}" data-deck="W"><b class="mono" id="dk-W">${Math.round(B.deck.W*100)} cm</b></label><div class="small muted">Weight and cost scale with the deck's area; wheels and suggested spots follow its size.</div>`:''}
+  ${x&&MOVABLE.includes(k)?(()=>{const G=geom(B.sel),q=G.at(k);return `<div class="lbl">Position${B.pos[k]?' · moved by you':''}</div><div class="small mono">${Math.round(q[0]*100)} cm forward · ${Math.round(-q[2]*100)} cm left · ${Math.round((q[1]-G.deckY)*100)} cm up</div>${k!=='down'?`<label class="slider" style="grid-template-columns:52px 1fr 48px">Height<input type="range" min="0" max="0.35" step="0.01" value="${(q[1]-G.deckY).toFixed(2)}" data-height="${k}"><b class="mono" id="ht-${k}">${Math.round((q[1]-G.deckY)*100)} cm</b></label>`:''}<div class="small muted">Drag it on the robot to move it anywhere on the deck.</div>${B.pos[k]?`<button class="btn sm" data-reset="${k}">Back to the suggested spot</button>`:''}`;})():''}
+  ${o?`<div class="lbl">${x?'Spots to snap to':'Suggested spot'}</div><div class="mounts">${Object.entries(o).map(([key,v],i)=>`<button class="mount" data-mount="${k}:${key}" aria-pressed="${m.key===key}" ${x?'':'disabled'}><b>${v.l}</b>${i===0?'<span class="pill acc" style="font-size:9.5px">suggested</span>':'<span></span>'}<small>${v.why}</small>${v.warn?`<span class="w">${v.warn}</span>`:''}</button>`).join('')}</div>`:`<div class="small muted">${k==='frame'?'The deck everything mounts on. Try materials below.':k==='motor'||k==='wheel'?'Mounted on the axle, one each side.':''}</div>`}
+  <div class="row">${x?`<button class="btn sm" data-bclear="${k}">Remove</button>`:''}<button class="btn sm" data-cmd="Where should the ${SLOTS[k].toLowerCase()} go?">Ask KOY</button></div>
+ </div></div>`;}
+function runBuild3D(){
+ const host=$('bv');if(!host||!window.THREE)return;
+ const T=THREE,W=host.clientWidth,H=host.clientHeight;
+ const ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(W,H);host.prepend(ren.domElement);r3=ren;
+ const sc=new T.Scene();sc.background=new T.Color(css('--surface-2'));
+ const cam=new T.PerspectiveCamera(40,W/H,.01,50);
+ sc.add(new T.HemisphereLight(0xffffff,0x555555,.9));const sun=new T.DirectionalLight(0xffffff,.6);sun.position.set(2,4,3);sc.add(sun);
+ const col=n=>new T.Color(css(n)),M=(n,o)=>new T.MeshStandardMaterial({color:col(n),roughness:.7,transparent:o!==undefined,opacity:o===undefined?1:o,depthWrite:o===undefined});
+ const grid=new T.GridHelper(1.6,16,col('--border-strong'),col('--border'));sc.add(grid);
+ const robotG=new T.Group();sc.add(robotG);
+ const sel=B.sel,g=k=>sel[k]?PT(sel[k]):null,Mo=g('motor'),Wh=g('wheel'),F=g('frame');
+ const G=geom(sel),r=G.r,deckY=G.deckY,meshes=[];
+ const add=(mesh,slot)=>{mesh.userData.slot=slot;robotG.add(mesh);meshes.push(mesh);return mesh;};
+ const boxM=(w,h,d,m,x,y,z,slot)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);return add(b,slot);};
+ const at=(k,dy)=>{const q=G.at(k);return q?[q[0],q[1]+(dy||0),q[2]]:[0,deckY,0];};
+ const fcol={f_al:'--text-muted',f_st:'--text-secondary',f_ply:'--gold',f_pla:'--accent'};
+ boxM(G.L,.03,G.W,F?M(fcol[F.id]):M('--accent',.18),0,deckY-.015,0,'frame');
+ if(Wh||Mo&&Mo.hub){[-1,1].forEach(sd=>{const w=new T.Mesh(new T.CylinderGeometry(r,r,Mo&&Mo.hub?.06:.035,28),M('--text-primary'));w.rotation.x=Math.PI/2;w.position.set(0,r,sd*(G.W/2+.03));add(w,Mo&&Mo.hub?'motor':'wheel');});
+  [G.L/2-.06,-(G.L/2-.06)].forEach(x=>{const c=new T.Mesh(new T.SphereGeometry(.022,14,10),M('--text-secondary'));c.position.set(x,.022,0);add(c,'wheel');});}
+ if(Mo&&!Mo.hub){[-1,1].forEach(sd=>{const m=new T.Mesh(new T.CylinderGeometry(.024,.024,.09,18),M('--gold'));m.rotation.x=Math.PI/2;m.position.set(0,r,sd*(G.W/2-.05));add(m,'motor');});}
+ const S={battery:[.18,.07,.13,'--text-primary'],driver:[.08,.03,.06,'--warning'],buck:[.04,.015,.03,'--success'],brain:[.07,.012,.05,'--accent-solid'],imu:[.025,.01,.025,'--warning'],bump:[.025,.045,G.W,'--danger']};
+ Object.entries(S).forEach(([k,d])=>{if(sel[k]){const p=at(k,k==='battery'?-.01:0);boxM(d[0],d[1],d[2],M(d[3]),p[0],p[1],p[2],k);}});
+ if(sel.estop){const p=at('estop');const b=new T.Mesh(new T.CylinderGeometry(.018,.022,.04,16),M('--warning'));b.position.set(p[0],p[1]-.01,p[2]);add(b,'estop');const h=new T.Mesh(new T.CylinderGeometry(.03,.03,.02,20),M('--danger'));h.position.set(p[0],p[1]+.02,p[2]);add(h,'estop');}
+ const cone=(k,len,fov,dir,colr,sides)=>{const p=at(k);const c=new T.Mesh(new T.ConeGeometry(Math.tan(fov*Math.PI/360)*len,len,sides||20,1,true),new T.MeshBasicMaterial({color:col(colr),transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false}));
+  if(dir==='down'){c.position.set(p[0],p[1]-len/2,p[2]);}else{c.rotation.z=Math.PI/2;c.position.set(p[0]+len/2*dir,p[1],p[2]);if(dir<0)c.rotation.z=-Math.PI/2;}c.userData.slot=k;robotG.add(c);};
+ if(sel.front){const x=PT(sel.front),p=at('front');boxM(.03,.02,.03,M(x.id==='s_tof'?'--warning':'--accent'),p[0],p[1],p[2],'front');if(B.mount.front==='top-mast'){boxM(.015,.3,.015,M('--text-secondary'),p[0],deckY+.15,p[2],'front');}cone('front',.5,x.id==='s_tof'?45:60,1,x.id==='s_tof'?'--warning':'--accent',x.id==='s_tof'?20:4);}
+ if(sel.down){const p=at('down');boxM(.03,.02,.03,M('--success'),p[0],p[1],p[2],'down');const ring=new T.Mesh(new T.TorusGeometry(.035,.006,8,24),M('--warning'));ring.rotation.x=Math.PI/2;ring.position.set(p[0],p[1]-.01,p[2]);add(ring,'down');cone('down',Math.max(.01,p[1]),70,'down','--success',4);}
+ if(sel.extra){const x=PT(sel.extra),p=at('extra');if(x.id==='s_lidar'){if((B.mount.extra||'top-mast')==='top-mast')boxM(.015,.28,.015,M('--text-secondary'),p[0],deckY+.14,p[2],'extra');const pk=new T.Mesh(new T.CylinderGeometry(.04,.04,.04,20),M('--text-primary'));pk.position.set(...p);add(pk,'extra');const ring=new T.Mesh(new T.RingGeometry(.55,.57,64),new T.MeshBasicMaterial({color:col('--text-muted'),side:T.DoubleSide,transparent:true,opacity:.6}));ring.rotation.x=-Math.PI/2;ring.position.set(p[0],p[1],p[2]);robotG.add(ring);}
+  else{boxM(.03,.02,.03,M('--warning'),p[0],p[1],p[2],'extra');cone('extra',.5,45,-1,'--warning');}}
+ // Ghosts: where the missing parts go
+ const need=REQUIRED.filter(k=>!sel[k]&&!(k==='wheel'&&Mo&&Mo.hub)),rec=['bump','front','imu'].concat(reqOf(B.desc).tags?['down']:[]).filter(k=>!sel[k]);
+ const gpos=k=>mountOpts(k)?at(k):k==='frame'?[0,deckY,0]:k==='motor'?[0,r,G.W/2-.05]:k==='wheel'?[0,r,G.W/2+.03]:[0,deckY+.05,0];
+ [...need,...rec].forEach(k=>{if(k==='frame')return;const p=gpos(k);const gm=new T.Mesh(new T.BoxGeometry(.05,.05,.05),new T.MeshBasicMaterial({color:col('--accent'),transparent:true,opacity:.35,depthWrite:false}));gm.position.set(...p);gm.userData.slot=k;robotG.add(gm);meshes.push(gm);});
+ const gl=$('bghosts');gl.innerHTML=[...need,...rec].map(k=>`<button class="ghost ${need.includes(k)?'':'rec'} ${B.slotSel===k?'sel':''}" data-gslot="${k}">+ ${SLOTS[k]}</button>`).join('');
+ // Selection outline
+ if(B.slotSel&&sel[B.slotSel]){const grp=new T.Group();meshes.filter(m=>m.userData.slot===B.slotSel).forEach(m=>grp.add(new T.BoxHelper(m,col('--accent'))));sc.add(grp);}
+ {const cg=cgOf(sel,reqOf(B.desc));const s1=new T.Mesh(new T.SphereGeometry(.018,16,12),new T.MeshBasicMaterial({color:col('--accent-solid')}));s1.position.set(cg.x,cg.y,cg.z);sc.add(s1);
+  const ln=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(cg.x,cg.y,cg.z),new T.Vector3(cg.x,0,cg.z)]),new T.LineDashedMaterial({color:col('--accent-solid'),dashSize:.01,gapSize:.008}));ln.computeLineDistances();sc.add(ln);
+  const fp=new T.Mesh(new T.RingGeometry(.012,.02,20),new T.MeshBasicMaterial({color:col('--accent-solid'),side:T.DoubleSide}));fp.rotation.x=-Math.PI/2;fp.position.set(cg.x,.002,cg.z);sc.add(fp);}
+ // Camera orbit, click to select, drag parts
+ const C=B.cam||(B.cam={th:.75,ph:1.0,rad:1.9});
+ const place=()=>{cam.position.set(C.rad*Math.sin(C.ph)*Math.sin(C.th),.05+C.rad*Math.cos(C.ph),C.rad*Math.sin(C.ph)*Math.cos(C.th));cam.lookAt(0,deckY*.6,-.12);};
+ const cv=ren.domElement;let drag=null,down=null;cv.style.cursor='grab';
+ const ray=e=>{const rc=new T.Raycaster(),b=cv.getBoundingClientRect();rc.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);return rc;};
+ let part=null;
+ cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];const h=ray(e).intersectObjects(meshes,false)[0];const k=h&&h.object.userData.slot;
+  if(k&&MOVABLE.includes(k)&&sel[k]){const objs=robotG.children.filter(o=>o.userData.slot===k);const p0=G.at(k);part={k,objs,p0,start:objs.map(o=>o.position.clone()),plane:new T.Plane(new T.Vector3(0,1,0),-p0[1]),cur:p0.slice()};cv.style.cursor='grabbing';try{cv.setPointerCapture(e.pointerId);}catch(_){}}
+  else drag=[e.clientX,e.clientY];});
+ cv.addEventListener('pointermove',e=>{if(!part)return;const q=new T.Vector3();if(!ray(e).ray.intersectPlane(part.plane,q))return;
+  const hx=(SZ[part.k]||[.03,.03])[0]/2,hz=(SZ[part.k]||[.03,.03])[1]/2,nx=Math.round(Math.max(-G.L/2+hx,Math.min(G.L/2-hx,q.x))*100)/100,nz=Math.round(Math.max(-G.W/2+hz,Math.min(G.W/2-hz,q.z))*100)/100;
+  const dx=nx-part.p0[0],dz=nz-part.p0[2];part.objs.forEach((o,i)=>{o.position.set(part.start[i].x+dx,part.start[i].y,part.start[i].z+dz);});part.cur=[nx,part.p0[1],nz];
+  $('bv').querySelector('.hud .pill').textContent=`${SLOTS[part.k]}: ${Math.round(nx*100)} cm forward, ${Math.round(-nz*100)} cm left`;});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;C.th-=(e.clientX-drag[0])*.01;C.ph=Math.max(.3,Math.min(1.5,C.ph-(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];});
+ cv.addEventListener('pointerup',e=>{drag=null;if(part){const k=part.k,moved=Math.hypot(e.clientX-down[0],e.clientY-down[1])>=5;if(moved){B.pos[k]=[part.cur[0],part.cur[1]-deckY,part.cur[2]];}part=null;down=null;if(!moved)B.slotSel=k;renderPane();if(moved)afterMove(k);return;}if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5){const rc=new T.Raycaster(),b=cv.getBoundingClientRect();rc.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);const h=rc.intersectObjects(meshes,false)[0];B.slotSel=h?h.object.userData.slot:null;renderPane();}down=null;});
+ cv.addEventListener('wheel',e=>{e.preventDefault();C.rad=Math.max(.6,Math.min(3,C.rad*(1+e.deltaY*.001)));},{passive:false});
+ const proj=()=>{const ks=[...need,...rec];[...gl.children].forEach((el,i)=>{const k=ks[i];if(k==='frame'){el.style.left='50%';el.style.top='55%';return;}const v=new T.Vector3(...gpos(k)).project(cam);el.style.left=((v.x+1)/2*W)+'px';el.style.top=((1-v.y)/2*H)+'px';});};
+ const loop=()=>{place();ren.render(sc,cam);proj();raf=requestAnimationFrame(loop);};loop();
+}
+function mountNote(k){const m=mountOf(k),x=PT(B.sel[k]);if(!m)return `${esc(x.name)} is in.`;const others=Object.entries(mountOpts(k)).filter(([key])=>key!==m.key).map(([,v])=>v.l.toLowerCase());return `Suggested spot for the <b>${esc(x.name)}</b>: ${m.l.toLowerCase()}. ${m.why}${others.length?` Other spots: ${others.join('; ')}. Pick one on its card, or say “move the ${SLOTS[k].toLowerCase()} to …”.`:''}`;}
+function evalB(sel,req){
+ const ps=Object.values(sel).filter(Boolean).map(PT),g=k=>sel[k]?PT(sel[k]):null;
+ const F=g('frame'),Mo=g('motor'),Wh=g('wheel'),Dr=g('driver'),Ba=g('battery'),Br=g('brain');
+ const dsc=(B.deck.L*B.deck.W)/(.6*.44);let cost=ps.reduce((a,x)=>a+x.cost,0),kg=ps.reduce((a,x)=>a+x.kg,0);const C=[];
+ if(F){cost=Math.round(cost+F.cost*(dsc-1));kg+=F.kg*(dsc-1);}
+ const need=['frame','motor','driver','battery','brain'].concat(Mo&&Mo.hub?[]:['wheel']),miss=need.filter(k=>!sel[k]);
+ if(miss.length)C.push(['bad','Missing: '+miss.map(k=>SLOTS[k]).join(', '),miss]);
+ if(Mo&&Mo.hub&&sel.wheel)C.push(['warn','Hub motors have their own wheels: remove the extra wheels',['wheel']]);
+ if(Mo&&Ba){if(Mo.volt<Ba.nom*.8)C.push(['bad',`${Mo.volt} V motors on a ${Ba.nom} V battery would overheat`,['motor','battery']]);else if(Mo.volt>Ba.nom*1.3)C.push(['warn',`${Mo.volt} V motors on ${Ba.nom} V run at about half speed`,['motor','battery']]);if(Mo.a>Ba.amax)C.push(['warn',`Motors can pull ${Mo.a} A; the battery allows ${Ba.amax} A`,['battery']]);}
+ if(Dr&&Ba&&Ba.vmax>Dr.vmax)C.push(Dr.id==='d_bts'?['warn',`Driver rated to 27.5 V; a charged pack reaches ${Ba.vmax} V: check the datasheet`,['driver']]:['bad',`Driver max ${Dr.vmax} V is below the battery's ${Ba.vmax} V`,['driver']]);
+ if(Dr&&Mo){if(!!Mo.hub!==!!Dr.bldc)C.push(['bad',Mo.hub?'Hub motors need a BLDC driver':'A BLDC driver can\'t run brushed motors',['driver']]);else if(Dr.amax<Mo.a)C.push(['bad',`Driver ${Dr.amax} A is below the motors' ${Mo.a} A stall current`,['driver']]);}
+ if(Br&&Ba&&!sel.buck)C.push(['bad','No 5 V supply for the electronics: add a buck converter',['buck']]);
+ if(!sel.estop)C.push(['bad','No e-stop: motion stays locked until one cuts motor power',['estop']]);
+ if(!sel.bump)C.push(['warn','No bumper: only the ToF can catch a collision',['bump']]);
+ const pins=ps.filter(x=>x.slot!=='brain').reduce((a,x)=>a+(x.pins||0),0)+(Dr?4:0);if(Br&&pins>Br.pins)C.push(['bad',`Needs ${pins} pins; the ESP32-S3 has about ${Br.pins} free`,['front','down','extra']]);
+ const i2c={};ps.forEach(x=>{if(x.i2c)i2c[x.i2c]=(i2c[x.i2c]||0)+1;});Object.entries(i2c).forEach(([a,n])=>{if(n>1)C.push(['warn',`${n} parts at I2C ${a}: give one a new address at boot`,['extra']]);});
+ const r=Mo&&Mo.hub?Mo.r:Wh?Wh.r:0,half=Mo&&Ba&&Mo.volt>Ba.nom*1.3;
+ const speed=Mo&&r?Mo.rpm/60*2*Math.PI*r*(half?.5:1):0;
+ const moveKg=Mo&&r?(Mo.torque/r)/(9.81*.12):0;
+ const payload=Math.max(0,Math.min(moveKg-kg,F?F.strength:0));
+ const v=Math.min(speed||req.v,req.v),elec=ps.reduce((a,x)=>a+(x.w||0),0)+2;
+ const runtime=Ba?Ba.wh*.8/(((kg+req.kg)*9.81*.03*v)/.55+4+elec):0;
+ if(F&&req.kg>F.strength)C.push(['bad',`${F.name.replace(/ deck.*$/,'')} frame is rated ${F.strength} kg; the goal is ${req.kg} kg`,['frame']]);
+ if(Mo&&r&&req.kg>moveKg-kg)C.push(['bad',`Motors can move about ${Math.max(0,Math.round(moveKg-kg))} kg of payload; the goal is ${req.kg} kg`,['motor']]);
+ if(Ba&&runtime<req.h)C.push(['warn',`Runs about ${runtime.toFixed(1)} h; the goal is ${req.h} h`,['battery']]);
+ if(speed&&speed<req.v*.95)C.push(['warn',`Top speed ${speed.toFixed(2)} m/s; the goal is ${req.v} m/s`,['wheel']]);
+ if(req.out&&Wh&&Wh.r<.07)C.push(['warn','Small wheels struggle outdoors: try pneumatic wheels',['wheel']]);
+ if(req.out&&F&&F.id==='f_ply')C.push(['warn','Plywood swells outdoors when wet',['frame']]);
+ Object.keys(MOUNTS).forEach(k=>{if(sel[k]&&!B.pos[k]){const m=mountOf(k);if(m&&m.warn)C.push(['warn',SLOTS[k]+': '+m.warn,[k]]);}});
+ posChecks(sel,req).forEach(c=>{if(!C.some(d=>d[1]===c[1]))C.push(c);});
+ const fails=C.filter(c=>c[0]==='bad').length,warns=C.filter(c=>c[0]==='warn').length;
+ const goals=[payload>=req.kg,runtime>=req.h,speed>=req.v*.95].filter(Boolean).length;
+ return {cost,kg,speed,payload,runtime,C,fails,warns,goals};}
+const lexLess=(a,b)=>{for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]<b[i];}return false;};
+function buildComplete(mode){
+ const req=reqOf(B.desc),keep=mode==='gaps'?{...B.sel}:{};
+ const base={...keep};
+ const dflt={buck:'p_buck',estop:'s_estop',bump:'s_bump',imu:'s_bno',front:'s_tof',brain:req.map?'c_pi':'c_s3'};
+ if(req.tags)dflt.down='s_c2640';if(req.map)dflt.extra='s_lidar';
+ Object.entries(dflt).forEach(([k,v])=>{if(!base[k])base[k]=mode==='gaps'?v:(B.sel[k]&&k!=='brain'?B.sel[k]:v);});
+ const opts=k=>base[k]?[base[k]]:PARTS.filter(x=>x.slot===k).map(x=>x.id);
+ let best=null,bs=null;
+ for(const f of opts('frame'))for(const m of opts('motor'))for(const w of (PT(m).hub&&!base.wheel?[null]:opts('wheel')))for(const d of opts('driver'))for(const b of opts('battery')){
+  const sel={...base,frame:f,motor:m,wheel:w,driver:d,battery:b};if(!w)delete sel.wheel;
+  const e=evalB(sel,req),ok=e.fails===0&&e.goals===3;
+  const obj=B.opt==='cost'?e.cost:B.opt==='kg'?e.kg:-e.runtime;
+  const sc=[ok?0:1,e.fails,-e.goals,obj+(req.out&&PT(f).id==='f_ply'?50:0),e.warns];
+  if(!bs||lexLess(sc,bs)){bs=sc;best=sel;}}
+ B.sel=best;return best;}
+P.build=()=>{
+ const req=reqOf(B.desc),e=evalB(B.sel,req),bad={},used=new Set(Object.values(B.sel));
+ e.C.forEach(c=>c[2].forEach(k=>{if(bad[k]!=='bad')bad[k]=c[0];}));
+ const groups=[['Frame and drive',['frame','motor','wheel','driver']],['Power',['battery','buck']],['Brain',['brain']],['Safety',['estop','bump']],['Sensors',['front','down','imu','extra']]];
+ const tile=(lbl,val,cls)=>`<div class="tile ${cls||''}"><b>${val}</b><span>${lbl}</span></div>`;
+ const frames=PARTS.filter(x=>x.slot==='frame').map(f=>({f,m:evalB({...B.sel,frame:f.id},req)}));
+ const bestOf=(k,min)=>{const vs=B.vars.map(v=>v.m[k]);return min?Math.min(...vs):Math.max(...vs);};
+ return `
+ <div class="box"><h3>What is it for?</h3>
+  <div class="bgoal"><input type="text" id="b-desc" value="${esc(B.desc)}" aria-label="What the robot is for"><select id="b-opt" aria-label="Optimise for"><option value="cost" ${B.opt==='cost'?'selected':''}>Lowest cost</option><option value="kg" ${B.opt==='kg'?'selected':''}>Lightest</option><option value="run" ${B.opt==='run'?'selected':''}>Longest runtime</option></select><button class="btn" id="b-gaps">Fill the gaps</button><button class="btn primary" id="b-all">Build for this goal</button></div>
+  <div class="row small" style="margin-top:6px;gap:6px">${[req.kg+' kg',req.h+' h',req.v+' m/s',req.out?'outdoor':'indoor'].concat(req.tags?['floor tags']:[]).concat(req.map?['mapping']:[]).map(x=>`<span class="pill n">${x}</span>`).join('')}<span class="muted">sample prices</span></div></div>
+ <div class="builder">
+  <div class="lib" aria-label="Parts library">${B.slotSel?`<div class="row" style="justify-content:space-between"><b class="small">For ${SLOTS[B.slotSel]}</b><button class="btn sm" data-bslot="">All parts</button></div>`:'<div class="small muted">Click a slot to see only the parts that fit it.</div>'}${groups.filter(([g,ks])=>!B.slotSel||ks.includes(B.slotSel)).map(([gname,ks])=>`<div class="lbl">${gname}</div>${PARTS.filter(x=>ks.includes(x.slot)&&(!B.slotSel||x.slot===B.slotSel)).map(x=>`<button class="part ${used.has(x.id)?'used':''}" draggable="true" data-bpart="${x.id}" title="Drag to a slot, or click to fit"><span>${esc(x.name)}</span><span class="c">$${x.cost} · ${x.kg} kg</span></button>`).join('')}`).join('')}</div>
+  <div class="view3 bview fz" id="bv">${focusBtn()}<div class="hud"><span class="pill acc">Drag parts onto the robot · click a part to place it</span></div><div id="bghosts"></div><div class="hint">Drag to orbit · scroll to zoom${focus3d?' · Esc exits focus':''}</div>${bcard()}</div>
+ </div>
+ ${more('b-slots','All slots as a list',`<div class="board" aria-label="Robot slots">${Object.keys(SLOTS).map(k=>{const x=B.sel[k]?PT(B.sel[k]):null;return `<div class="slot ${x?'':'empty'} ${bad[k]||''} ${B.slotSel===k?'sel':''}" data-slot="${k}" title="Click to see parts for this slot"><span class="k">${SLOTS[k]}</span>${x?`<span>${esc(x.name)}</span><span class="c">$${x.cost} · ${x.kg} kg</span><button class="icon-btn x" data-bclear="${k}" aria-label="Remove ${SLOTS[k]}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:'<span class="small">Drop a part here</span>'}</div>`;}).join('')}</div>`)}
+ <div class="tiles">${tile('Cost · weight','$'+e.cost+' · '+e.kg.toFixed(0)+' kg')}${tile('Payload vs goal',Math.round(e.payload)+' / '+req.kg+' kg',e.payload>=req.kg?'ok':'bad')}${tile('Runtime vs goal',e.runtime.toFixed(1)+' / '+req.h+' h',e.runtime>=req.h?'ok':'warn')}${tile('Speed vs goal',e.speed.toFixed(2)+' / '+req.v+' m/s',e.speed>=req.v*.95?'ok':'warn')}${tile('Checks',e.fails?e.fails+' fail':e.warns?e.warns+' warn':'all pass',e.fails?'bad':e.warns?'warn':'ok')}</div>
+ <div class="nextfix ${e.C.length?(e.C[0][0]==='bad'?'bad':''):'ok'}"><b>${e.C.length?'Fix next:':'Ready:'}</b><span style="flex:1">${e.C.length?esc(e.C[0][1]):'every part fits and the goal is met.'}</span>${e.C.length?'':'<span></span>'}<button class="btn sm ${e.C.length?'':'primary'}" id="b-test">Test in the 3D world</button></div>
+ ${e.C.length>1?more('b-checks',`All ${e.C.length} checks`,`<div class="checks">${e.C.map(c=>`<div><span class="pill ${c[0]}">${c[0]==='bad'?'fail':'warn'}</span><span>${esc(c[1])}</span></div>`).join('')}</div>`):''}
+ ${more('b-mat','Try frame materials',`<table><tr><th>Material</th><th>Cost</th><th>Weight</th><th>Payload</th><th>Runtime</th><th></th></tr>
+   ${frames.map(({f,m})=>`<tr><td>${esc(f.name.replace(/ deck.*$/,''))}<div class="small muted">${f.note}</div></td><td class="mono">$${m.cost}</td><td class="mono">${m.kg.toFixed(1)}</td><td class="mono ${m.payload>=req.kg?'':'muted'}">${Math.round(m.payload)}</td><td class="mono">${m.runtime.toFixed(1)} h</td><td>${B.sel.frame===f.id?'<span class="pill acc">in use</span>':`<button class="btn sm" data-bframe="${f.id}">Use</button>`}</td></tr>`).join('')}</table>`)}
+ ${more('b-var',`Variants${B.vars.length?' ('+B.vars.length+')':''} and saving`,`<div class="row"><button class="btn" id="b-save">Save as variant ${String.fromCharCode(65+B.vars.length)}</button><button class="btn" id="b-bom">Save BOM and robot.yaml</button></div>
+  ${B.vars.length?`<table><tr><th>Variant</th><th>Cost</th><th>Weight</th><th>Payload</th><th>Runtime</th><th>Speed</th><th>Checks</th><th></th></tr>${B.vars.map((v,i)=>`<tr><td><b>${v.name}</b> <span class="small muted">${esc(v.desc.slice(0,38))}</span></td><td class="mono ${v.m.cost===bestOf('cost',1)?'best':''}">$${v.m.cost}</td><td class="mono ${v.m.kg===bestOf('kg',1)?'best':''}">${v.m.kg.toFixed(1)} kg</td><td class="mono ${v.m.payload===bestOf('payload')?'best':''}">${Math.round(v.m.payload)} kg</td><td class="mono ${v.m.runtime===bestOf('runtime')?'best':''}">${v.m.runtime.toFixed(1)} h</td><td class="mono">${v.m.speed.toFixed(2)}</td><td><span class="pill ${v.m.fails?'bad':v.m.warns?'warn':'ok'}">${v.m.fails?v.m.fails+' fail':v.m.warns?v.m.warns+' warn':'pass'}</span></td><td><button class="btn sm" data-bload="${i}">Load</button></td></tr>`).join('')}</table>`:'<div class="small muted">Save builds to compare them side by side.</div>'}`)}`;};
+function wireBuild(){
+ const pane=$('pane');
+ $('b-desc').onchange=e=>{B.desc=e.target.value;renderPane();};
+ $('b-opt').onchange=e=>{B.opt=e.target.value;};
+ $('b-gaps').onclick=()=>{B.desc=$('b-desc').value;buildComplete('gaps');renderPane();toast('Filled the empty slots');};
+ $('b-all').onclick=()=>{B.desc=$('b-desc').value;buildComplete('all');renderPane();const e=evalB(B.sel,reqOf(B.desc));reply({a:`Built for “${esc(B.desc)}”, optimised for ${B.opt==='cost'?'lowest cost':B.opt==='kg'?'lowest weight':'longest runtime'}: <b>$${e.cost}</b>, ${e.kg.toFixed(1)} kg, carries ${Math.round(e.payload)} kg, runs ${e.runtime.toFixed(1)} h. I tried every frame, motor, wheel, driver and battery combination.${e.fails?' Nothing in the catalog meets every goal; the closest is shown.':''}`});};
+ $('b-save').onclick=()=>{B.vars.push({name:String.fromCharCode(65+B.vars.length),desc:B.desc,sel:{...B.sel},m:evalB(B.sel,reqOf(B.desc))});renderPane();};
+ $('b-bom').onclick=()=>{const e=evalB(B.sel,reqOf(B.desc));toast('bom.csv and robot.yaml ready to review');reply({a:'Saved as a change to review: <code>bom.csv</code> and the robot\'s <code>robot.yaml</code> entry.',pre:'slot,part,qty,unit_usd\n'+Object.entries(B.sel).map(([k,v])=>`${k},"${PT(v).name}",1,${PT(v).cost}`).join('\n')+`\ntotal,,,${e.cost}`});};
+ $('b-test').onclick=()=>{const S=B.sel,map={s_tof:'tof',s_camf:'camf',s_c2640:'camd',s_c5640:'camd',s_bno:'imu',s_bump:'bump',s_lidar:'lidar',s_tof2:'tof'};
+  const sens=Object.values(S).map(id=>map[id]).filter(Boolean);if(S.motor)sens.push('enc');
+  robot='agv';renderSide();renderChat();const id=addVR(PT(S.motor||'m_12').volt>12?'w4':'w2',-8.8,-4+(VR.length%7)*1.2,true);
+  if(id){const r=VR.find(v=>v.id===id);r.name='build-'+String.fromCharCode(65+Math.max(0,B.vars.length-1)).toLowerCase();r.dim={w:B.deck.L,d:B.deck.W};r.sensors=sens.map(t=>({t,yaw:t==='tof'&&S.extra==='s_tof2'&&sens.indexOf(t)!==sens.lastIndexOf(t)?180:0}));}
+  go('world');reply({a:'The build is in bay B\'s 3D world with its sensors fitted. Drive it, or run the scenarios and randomized runs against it.'});};
+ pane.querySelectorAll('[data-bload]').forEach(b=>b.onclick=()=>{const v=B.vars[+b.dataset.bload];B.sel={...v.sel};B.desc=v.desc;renderPane();});
+}
+$('pane').addEventListener('click',e=>{
+ if(cat!=='build')return;
+ const rs=e.target.closest('[data-reset]');if(rs){delete B.pos[rs.dataset.reset];renderPane();toast('Back to the suggested spot');return;}
+ const gh=e.target.closest('[data-gslot]');if(gh){B.slotSel=gh.dataset.gslot;renderPane();return;}
+ const mt=e.target.closest('[data-mount]');if(mt){const [k,key]=mt.dataset.mount.split(':');B.mount[k]=key;delete B.pos[k];renderPane();const m=mountOf(k);reply({a:`Moved the ${SLOTS[k].toLowerCase()}. Now: ${m.l.toLowerCase()}. ${m.warn?'<b>Note:</b> '+m.warn:m.why}`});return;}const t=e.target.closest('[data-bpart],[data-bclear],[data-bframe],[data-bslot],.slot');if(!t)return;
+ if(t.dataset.bslot!==undefined&&!t.classList.contains('slot')){B.slotSel=t.dataset.bslot||null;renderPane();return;}
+ if(t.classList.contains('slot')&&!e.target.closest('[data-bclear]')){B.slotSel=B.slotSel===t.dataset.slot?null:t.dataset.slot;renderPane();return;}
+ if(t.dataset.bpart){const x=PT(t.dataset.bpart);B.sel[x.slot]=x.id;if(x.hub)delete B.sel.wheel;B.slotSel=x.slot;renderPane();reply({a:mountNote(x.slot)});return;}
+ else if(t.dataset.bclear){delete B.sel[t.dataset.bclear];}
+ else if(t.dataset.bframe)B.sel.frame=t.dataset.bframe;
+ renderPane();});
+$('pane').addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('[data-bpart]');if(!t)return;B.dragging=PT(t.dataset.bpart);e.dataTransfer.setData('text/plain',t.dataset.bpart);e.dataTransfer.effectAllowed='copy';document.querySelectorAll(`.slot[data-slot="${B.dragging.slot}"]`).forEach(s=>s.classList.add('target'));});
+$('pane').addEventListener('input',e=>{if(cat!=='build')return;const t=e.target;
+ if(t.dataset.deck){const v=+t.value;$('dk-'+t.dataset.deck).textContent=Math.round(v*100)+' cm';}
+ if(t.dataset.height){$('ht-'+t.dataset.height).textContent=Math.round(+t.value*100)+' cm';}});
+$('pane').addEventListener('change',e=>{if(cat!=='build')return;const t=e.target;
+ if(t.dataset.deck){B.deck[t.dataset.deck]=+t.value;Object.keys(B.pos).forEach(k=>{const p=B.pos[k];p[0]=Math.max(-B.deck.L/2+.01,Math.min(B.deck.L/2-.01,p[0]));p[2]=Math.max(-B.deck.W/2+.01,Math.min(B.deck.W/2-.01,p[2]));});renderPane();const e2=evalB(B.sel,reqOf(B.desc));reply({a:`Deck is now ${Math.round(B.deck.L*100)} × ${Math.round(B.deck.W*100)} cm: ${e2.kg.toFixed(1)} kg, $${e2.cost}. Wheels and suggested spots moved with it.`});}
+ if(t.dataset.height){const k=t.dataset.height,G=geom(B.sel),q=G.at(k);B.pos[k]=[q[0],+t.value,q[2]];renderPane();afterMove(k);}});
+function afterMove(k){const C=posChecks(B.sel,reqOf(B.desc)).filter(c=>c[2].includes(k)||/Weight sits|Tall for/.test(c[1]));const G=geom(B.sel),q=G.at(k);
+ const where=`${Math.round(q[0]*100)} cm forward, ${Math.round(-q[2]*100)} cm left, ${Math.round((q[1]-G.deckY)*100)} cm up`;
+ if(C.length)reply({a:`${SLOTS[k]} moved to ${where}. ${C.map(c=>'<b>Note:</b> '+esc(c[1])+'.').join(' ')}`});else toast(`${SLOTS[k]} moved: ${where}`);}
+$('pane').addEventListener('dragend',()=>{B.dragging=null;const bv=$('bv');if(bv)bv.classList.remove('drop');document.querySelectorAll('.slot.target').forEach(s=>s.classList.remove('target'));});
+$('pane').addEventListener('dragover',e=>{const bv=e.target.closest&&e.target.closest('#bv');if(bv&&B.dragging){e.preventDefault();bv.classList.add('drop');return;}const sl=e.target.closest&&e.target.closest('.slot');if(sl&&B.dragging&&sl.dataset.slot===B.dragging.slot){e.preventDefault();e.dataTransfer.dropEffect='copy';}});
+$('pane').addEventListener('drop',e=>{const bv=e.target.closest&&e.target.closest('#bv');if(bv&&B.dragging){e.preventDefault();const x=B.dragging;B.sel[x.slot]=x.id;if(x.hub)delete B.sel.wheel;B.slotSel=x.slot;B.dragging=null;renderPane();reply({a:mountNote(x.slot)});return;}const sl=e.target.closest&&e.target.closest('.slot');if(!sl||!B.dragging||sl.dataset.slot!==B.dragging.slot)return;e.preventDefault();B.sel[sl.dataset.slot]=B.dragging.id;if(B.dragging.hub)delete B.sel.wheel;B.dragging=null;renderPane();});
+
+/* ---------- Virtual robots ---------- */
+const VROBOTS=[['KOY AGV twin','Wheeled, ESP32-S3','ok','Calibrated','Ours'],['KOY desk robot twin','Pan/tilt head, voice','ok','Calibrated','Ours'],['TurtleBot3 Burger','Wheeled','warn','Unverified','Apache-2.0 · ROBOTIS'],['SO-101 arm','6-axis arm','warn','Unverified','Apache-2.0 · MuJoCo Menagerie'],['Unitree Go2','Quadruped','warn','Unverified','BSD-3-Clause · MuJoCo Menagerie'],['Build your own','ESP32-S3 parts catalog','n','Generic','Ours']];
+P.virtual=()=>`
+ <div class="grid2">
+  <div class="box"><h3>Virtual robots · build and test with no hardware</h3><table>
+   <tr><th>Robot</th><th>Trust</th><th>Source and licence</th><th></th></tr>
+   ${VROBOTS.map(v=>`<tr><td>${v[0]}<div class="small muted">${v[1]}</div></td><td><span class="pill ${v[2]}">${v[3]}</span></td><td class="small">${v[4]}</td><td><button class="btn sm" data-cmd="/robot virtual ${v[0]}">Use</button></td></tr>`).join('')}</table></div>
+  <div class="box"><h3>How a virtual robot works</h3><table>
+   <tr><td>Shows up as</td><td class="small">A virtual USB serial device, so detection, <span class="mono">/robot</span>, Serial, Telemetry and Health work as for hardware</td></tr>
+   <tr><td>Runs</td><td class="small">Your firmware's logic against the 3D world, stepped together in 1 ms steps</td></tr>
+   <tr><td>World</td><td class="small">Ready-made, generated from settings, or your scanned place</td></tr>
+   <tr><td>Hardware approvals</td><td class="small">Skipped and marked “virtual, nothing moves”</td></tr>
+   <tr><td>Trust</td><td class="small">Only calibrated twins carry sim-vs-real numbers; the real-floor gate needs a real robot</td></tr></table></div>
+ </div>`;
+
+/* ---------- Add a robot ---------- */
+let addStep=0;
+const ADD=['Connect','Identify','Probe','Guided checks','Parts list','Your goal'];
+P.add=()=>{
+ const body=[
+ `<div class="grid2"><div class="box"><h3>New USB device</h3><table>
+   <tr><td>USB ID</td><td class="mono">303A:1001 · ESP32-S3 built-in USB</td></tr><tr><td>Port</td><td class="mono">/dev/cu.usbmodem2201</td></tr><tr><td>Driver</td><td><span class="pill ok">none needed</span></td></tr><tr><td>Port free</td><td><span class="pill ok">yes</span></td></tr></table></div>
+  <div class="box"><h3>Other ways in</h3><table><tr><td>On Wi-Fi already</td><td class="small">Robots announce themselves on the local network</td></tr><tr><td>No robot</td><td class="small">Pick one in Virtual robots</td></tr><tr><td>Nothing shows up</td><td class="small">Often a charge-only cable: try another</td></tr></table></div></div>`,
+ `<div class="grid2"><div class="box"><h3>Level A · listened only, nothing changed</h3><table><tr><td>Boot message</td><td class="mono small">ESP-IDF v5.5.4 · app "afliz-robot" 64448e0</td></tr><tr><td>Answers commands</td><td><span class="pill ok">ok/err protocol</span></td></tr></table></div>
+  <div class="box"><h3>Level B · read the chip</h3><div class="check"><input type="checkbox" checked disabled> <span>Approved by you: the robot restarts. Servos may twitch on boot. A full encrypted backup ran first (out of Git).</span></div>
+   <table style="margin-top:6px"><tr><td>Chip</td><td class="mono">ESP32-S3 rev v0.2</td></tr><tr><td>Flash · PSRAM</td><td class="mono">16 MB · 8 MB</td></tr><tr><td>Partitions</td><td class="mono small">nvs · otadata · ota_0 · ota_1 · assets</td></tr><tr><td>nvs</td><td><span class="pill n">never read</span></td></tr></table></div></div>`,
+ `<div class="box"><h3>Level C · probe from RAM (flash untouched; your firmware is back after a restart)</h3><table>
+   <tr><th>Found</th><th>How</th><th>Result</th></tr><tr><td>I2C 0x4A</td><td>ID register</td><td><span class="pill ok">BNO085 IMU</span></td></tr><tr><td>I2C 0x29</td><td>ID register</td><td><span class="pill ok">VL53L5CX ToF</span></td></tr><tr><td>I2C 0x30</td><td>Camera chip ID 0x26</td><td><span class="pill ok">OV2640</span></td></tr><tr><td>I2S 5/4/6</td><td>Sound data seen</td><td><span class="pill ok">Microphone</span></td></tr><tr><td>Other pins</td><td>Read only, never driven</td><td><span class="pill n">see guided checks</span></td></tr></table></div>`,
+ `<div class="box"><h3>Do these and KOY watches</h3><table>
+   <tr><td>Roll the robot forward one wheel turn</td><td><span class="pill ok">2048 counts per turn, both wheels</span></td></tr><tr><td>Press the bumper</td><td><span class="pill ok">GPIO 21, active low</span></td></tr><tr><td>Press the e-stop</td><td><span class="pill bad">not found</span></td></tr><tr><td>Cover the ToF sensor</td><td><span class="pill ok">facing forward</span></td></tr>
+   <tr><td>Nudge the motors 5 % for 0.5 s</td><td><button class="btn sm primary" data-cmd="/robot send nudge">Approve…</button></td></tr></table></div>`,
+ `<div class="box"><h3>Parts · confirm or fix each one</h3><table><tr><th>Part</th><th>Source</th><th>Confidence</th></tr>
+   <tr><td>ESP32-S3, 16 MB, 8 MB PSRAM</td><td>Chip read</td><td><span class="pill ok">certain</span></td></tr><tr><td>BNO085, VL53L5CX, OV2640</td><td>ID registers</td><td><span class="pill ok">certain</span></td></tr><tr><td>Encoders, bumper</td><td>Guided checks</td><td><span class="pill ok">certain</span></td></tr><tr><td>Motor driver BTS7960</td><td>Photo of the board</td><td><span class="pill warn">confirm</span></td></tr><tr><td>Battery 24 V LiFePO4</td><td>You said</td><td><span class="pill warn">confirm</span></td></tr><tr><td>E-stop</td><td>Not found</td><td><span class="pill bad">motion locked</span></td></tr></table>
+   <div class="row" style="margin-top:8px"><button class="btn primary" data-cmd="/robot status">Write robot.yaml (review the diff)</button></div></div>`,
+ `<div class="box"><h3>What should it do?</h3><div class="chips" style="justify-content:flex-start">${['Go between stations','Voice desk assistant','Follow a line','Experiment'].map(x=>`<button class="chip" data-cmd="${x}">${x}</button>`).join('')}</div>
+   <table style="margin-top:10px"><tr><th>For “go between stations”</th><th></th></tr><tr><td>Odometry: encoders + IMU</td><td><span class="pill ok">have it</span></td></tr><tr><td>Obstacle sensing: ToF</td><td><span class="pill ok">have it</span></td></tr><tr><td>Floor tags</td><td><span class="pill warn">print the tag sheet</span></td></tr><tr><td>E-stop that cuts motor power</td><td><span class="pill bad">missing: sim and bench only</span></td></tr></table></div>`][addStep];
+ return `<div class="wiz">${ADD.map((a,i)=>`<button data-step="${i}" class="${i<addStep?'done':''}" aria-current="${i===addStep}">${i+1} · ${a}</button>`).join('')}</div>${body}
+ <div class="row"><button class="btn" id="a-back" ${addStep?'':'disabled'}>Back</button><div style="flex:1"></div><button class="btn primary" id="a-next">${addStep===5?'Finish':'Next'}</button></div>`;};
+
+/* ---------- Changes and agents ---------- */
+let applied=false;
+P.work=()=>`
+ <div class="row"><span class="pill acc mono">agent/t-41-brake-ramp</span><span class="small muted">worktree · from main · fixes INC-13</span><div style="flex:1"></div><button class="btn" id="newtask">New robot task…</button></div>
+ <div class="flowline">${[['done','Orchestrator','Plan, 3 steps'],['done','Firmware','control.c, 1 test'],['done','Quality','4 scenarios, 200 randomized'],['done','Safety review','No findings'],[applied?'done':'run','You','Review, Apply & commit'],[applied?'run':'','Flash gate','You, watching'],['','Calibration','Sim vs real after the run']].map(s=>`<div class="s3 ${s[0]}"><span class="k">${s[0]==='done'?'DONE':s[0]==='run'?'NOW':'NEXT'}</span><b>${s[1]}</b><span>${s[2]}</span></div>`).join('')}</div>
+  <div class="box"><h3>Simulator report</h3><table>
+   <tr><td>stop-before-obstacle</td><td><span class="pill ok">8 cm (rule 10)</span></td><td class="small muted">was 21 cm</td></tr>
+   <tr><td>a-to-dock</td><td><span class="pill ok">pass</span></td><td></td></tr>
+   <tr><td>Randomized runs</td><td><span class="pill ok">200/200</span></td><td></td></tr>
+   <tr><td>Stop distance, sim vs real</td><td class="mono">90 % → re-measure</td><td class="small muted">after flash</td></tr>
+   <tr><td>Ran on</td><td class="mono small" colspan="2">a91c2e7+t41 · bay-b@v3 · twin cal-12</td></tr></table>
+   <div class="row" style="margin-top:8px"><button class="btn primary" id="apply" ${applied?'disabled':''}>${applied?'Applied as 9f2c1ab':'Apply & commit'}</button><button class="btn" ${applied?'disabled':''}>Reject</button><button class="btn" data-cmd="/robot flash" ${applied?'':'disabled'}>Flash 9f2c1ab…</button></div>
+   <div class="small muted" style="margin-top:6px">${applied?'Flash builds from the applied commit 9f2c1ab; the robot will report it back.':'Flash stays off until the change is applied: only reviewed code reaches a real robot.'}</div></div>
+ ${more('wk-diff','Diff · 2 files',`  <div class="box"><h3>Diff · 2 files</h3><div class="diff"><span class="hd">firmware/main/control.c</span>
+<span class="hd">@@ -212,7 +212,9 @@ void safety_on_tof(const tof_frame_t *f)</span>
+   float d = nearest_mm(f);
+<span class="del">-  pending_brake = d &lt; brake_mm(speed);</span>
+<span class="add">+  if (d &lt; brake_mm(speed)) {</span>
+<span class="add">+    brake_ramp_start(now_us());   // same cycle</span>
+<span class="add">+  }</span>
+<span class="hd">firmware/test/test_brake.c</span>  <span class="add">+28</span></div></div>`)}
+`;
+
+/* ---------- Health and incidents ---------- */
+const INC={
+ agv:[
+  {id:'INC-14',when:'today 09:41',what:'Drifted 9 cm between tags 14 and 15',kind:'Physical',k:'bad',state:'Waiting for repair',who:'Technician',
+   why:'the same inputs replayed in the simulator ran clean (2 cm), so the code is fine. Encoders and IMU disagree on left turns, and today\'s body scan shows the left tyre 1.1 mm smaller.',
+   steps:[['done','Detect','Drift above 5 cm; twin agreement fell to 81 %'],['done','Classify','Replay in sim: clean → physical'],['done','Make safe','Speed limit 0.3 m/s (automatic, lowering is always allowed)'],['run','Repair','Replace left tyre · ticket opened with scan and plots'],['','Verify','Rescan body, recalibrate wheel size, drive the check route'],['','Close','Speed limit back to 0.5 m/s after your approval']]},
+  {id:'INC-13',when:'yesterday',what:'Stopped 21 cm before an obstacle (rule: 10 cm)',kind:'Software',k:'acc',state:'Fix waiting for your flash approval',who:'Agents',
+   why:'the replay failed in the simulator too, so it reproduces without the robot: the brake ramp starts one control cycle late after a ToF update.',
+   steps:[['done','Detect','Safety rule broken in a real run'],['done','Classify','Replay in sim: fails too → software'],['done','Fix','Troubleshooter: start the ramp on the ToF event, not the next cycle'],['done','Prove','Scenario + 200 randomized runs: 200/200, stop 8 cm'],['done','Safety review','Approved by the Safety review agent'],['gate','Flash','Needs you, watching the robot']]},
+  {id:'INC-12',when:'3 days ago',what:'ToF zone 6 always reads the minimum',kind:'Physical',k:'bad',state:'Closed',who:'You',
+   why:'the zone stayed at the minimum with nothing in front in the simulator or on site: a dirty sensor window.',
+   steps:[['done','Detect','One zone stuck at 20 mm for 10 min'],['done','Classify','Physical: sensor window'],['done','Repair','Window cleaned'],['done','Verify','All 64 zones within noise'],['done','Close','Closed by you']]},
+  {id:'INC-11',when:'last week',what:'Missed node B near the door',kind:'World map',k:'warn',state:'Closed',who:'Agents',
+   why:'the robot saw tag #31 12 cm away from where tags.yaml says it is: the tag was moved, so the map was wrong, not the robot.',
+   steps:[['done','Detect','Tag fix disagrees with the map by 12 cm'],['done','Classify','World map out of date'],['done','Fix','Re-survey of the door area'],['done','Verify','Check route agrees 97 %'],['done','Close','Closed']]}],
+ desk:[
+  {id:'INC-4',when:'today',what:'Wake word missed right after the listener restarts',kind:'Software',k:'acc',state:'Agents working',who:'Agents',
+   why:'it happens on the virtual robot too: phrases in the first moment after a restart are dropped.',
+   steps:[['done','Detect','3 misses after restarts'],['done','Classify','Reproduced on the virtual robot → software'],['run','Fix','Firmware: keep audio buffered across the restart'],['','Prove','Wake trial 30/30'],['gate','Flash','Needs you, watching']]},
+  {id:'INC-3',when:'2 days ago',what:'Pan stops at 118° when asked for 120°',kind:'Physical',k:'bad',state:'Watching',who:'You',
+   why:'the twin reaches 120° with the same command; servo current is normal, so likely gear wear or the head touching the cable.',
+   steps:[['done','Detect','2° short, 14 times'],['done','Classify','Sim reaches 120° → physical'],['run','Watch','Check the cable; rescan the head if it grows past 4°']]}]
+};
+let incSel='INC-14';
+P.health=()=>{
+ const agv=robot==='agv';
+ if(!INC[robot].some(x=>x.id===incSel))incSel=INC[robot][0].id;
+ const parts=agv?[['Drive','warn','Left tyre worn'],['Sensors','ok','ToF cleaned'],['Power','ok','Sag normal'],['Body','warn','Bumper bent 6 mm'],['Firmware','acc','1 fix to flash']]
+  :[['Servos','warn','Pan 2° short'],['Audio','ok','Mic and speaker normal'],['Screen','ok','Frame time normal'],['Body','ok','Matches baseline'],['Firmware','acc','1 fix in progress']];
+ const sig=agv?[['Motor current at 0.5 m/s','4.6 A','4.1 A','warn','Friction, something in the wheel'],['Encoders vs IMU on turns','3.1° off','0.4°','bad','Worn or slipping tyre'],['Vibration 40–60 Hz','normal','normal','ok','Loose part'],['ToF zones stuck','0 of 64','0','ok','Dirty or cracked window'],['Tag image sharpness','0.82','0.85','ok','Dirty lens, mount moved'],['Battery sag at 6 A','1.3 V','1.2 V','ok','Ageing cells']]
+  :[['Pan reached vs asked','−2°','0°','warn','Gear wear, blocked head'],['Servo current','normal','normal','ok','Stalling'],['Room noise','2150 rms','2200 rms','ok','Mic damage'],['Speaker level at 60','normal','normal','ok','Speaker damage']];
+ const x=INC[robot].find(i=>i.id===incSel);
+ return `
+ <div class="parts" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">${parts.map(p=>`<div class="box" style="display:grid;gap:4px"><span class="lbl">${p[0]}</span><span class="pill ${p[1]}" style="justify-self:start"><span class="d"></span>${p[1]==='ok'?'Healthy':p[1]==='acc'?'Update':'Check'}</span><span class="small muted">${p[2]}</span></div>`).join('')}</div>
+ ${more('h-ev','Evidence: body scan and telemetry warnings',` <div class="grid2">
+  <div class="box"><h3>Body scan · today vs baseline (${agv?'2026-10-30':'2026-11-03'})</h3>
+   <canvas id="body" width="520" height="300" aria-label="Robot body scan compared with baseline"></canvas>
+   <div class="row small muted" style="margin-top:6px;gap:12px"><span><span class="sw" style="background:var(--success)"></span> under 0.5 mm</span><span><span class="sw" style="background:var(--warning)"></span> 0.5–2 mm</span><span><span class="sw" style="background:var(--danger)"></span> over 2 mm</span><button class="btn sm" data-cmd="/robot scan body" style="margin-inline-start:auto">New scan</button></div></div>
+  <div class="box"><h3>Warnings from telemetry · now vs this robot's normal</h3><table>
+   <tr><th>Signal</th><th>Now</th><th>Normal</th><th>Points to</th></tr>
+   ${sig.map(s=>`<tr><td>${s[0]}</td><td class="mono"><span class="pill ${s[3]}">${s[1]}</span></td><td class="mono">${s[2]}</td><td class="small muted">${s[4]}</td></tr>`).join('')}</table></div>
+ </div>`)}
+ <div class="box"><h3>Incidents</h3><table>
+  <tr><th>ID</th><th>What happened</th><th>Kind</th><th>State</th><th>Who fixes</th></tr>
+  ${INC[robot].map(i=>`<tr style="cursor:pointer;${i.id===incSel?'background:var(--accent-bg)':''}" data-inc="${i.id}"><td class="mono">${i.id}</td><td>${i.what}<div class="small muted">${i.when}</div></td><td><span class="pill ${i.k}">${i.kind}</span></td><td class="small">${i.state}</td><td class="small">${i.who}</td></tr>`).join('')}</table></div>
+ <div class="box"><h3>${x.id} · how KOY handled it</h3>
+  <p class="small" style="margin:0 0 10px;color:var(--text-secondary)">Classified <b>${x.kind}</b> because ${x.why}</p>
+  <div class="steps3" style="grid-template-columns:repeat(${x.steps.length},1fr)">${x.steps.map(s=>`<div class="s3 ${s[0]==='gate'?'run':s[0]}"><span class="k">${s[0]==='done'?'DONE':s[0]==='run'?'NOW':s[0]==='gate'?'NEEDS YOU':'NEXT'}</span><b>${s[1]}</b><span>${s[2]}</span></div>`).join('')}</div></div>
+ `;};
+
+function drawBody(){
+ const cv=$('body');if(!cv)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
+ const agv=robot==='agv',pts=[];
+ g.strokeStyle=css('--text-muted');g.lineWidth=1.5;g.setLineDash([5,4]);
+ if(agv){
+  const x0=110,y0=60,w=300,h=180;g.strokeRect(x0,y0,w,h);g.setLineDash([]);
+  for(let i=0;i<=30;i++){const t=i/30;pts.push([x0+t*w,y0,0.2],[x0+t*w,y0+h,0.2]);}
+  for(let i=1;i<18;i++){const t=i/18;pts.push([x0,y0+t*h,0.2]);pts.push([x0+w+(t<0.35?Math.max(0,8-t*20):0),y0+t*h,t<0.35?6-t*12:0.3]);}
+  [[x0+60,y0-14],[x0+w-60,y0-14],[x0+60,y0+h+14],[x0+w-60,y0+h+14]].forEach(([cx,cy],k)=>{for(let a=0;a<1;a+=0.1)pts.push([cx-30+a*60,cy,k===0||k===2?(k===0?1.1:1.0):0.1]);});
+  g.fillStyle=css('--text-secondary');g.font='11px '+css('--font-mono');
+  g.fillText('front',x0+w+18,y0+h/2);g.fillText('left tyre −1.1 mm',x0+20,y0-26);g.fillText('bumper +6 mm',x0+w-30,y0+18);
+ }else{
+  g.strokeRect(190,60,140,120);g.strokeRect(235,180,50,60);g.setLineDash([]);
+  for(let i=0;i<=20;i++){const t=i/20;pts.push([190+t*140,60,0.1],[190+t*140,180,0.2],[190,60+t*120,0.15],[330,60+t*120,0.2]);}
+  for(let i=0;i<=8;i++)pts.push([235+i*6.25,240,0.3]);
+  g.fillStyle=css('--text-secondary');g.font='11px '+css('--font-mono');g.fillText('head: matches baseline',190,48);
+ }
+ pts.forEach(([x,y,d])=>{g.fillStyle=css(d>2?'--danger':d>0.5?'--warning':'--success');g.beginPath();g.arc(x,y,3,0,7);g.fill();});
+}
+
+let r3=null;
+function runWorld(){
+ const host=$('v3');
+ if(!window.THREE){host.insertAdjacentHTML('beforeend','<div class="hint" style="left:10px;right:auto;top:40px;bottom:auto">The 3D library didn\'t load.</div>');return;}
+ const T=THREE,W=host.clientWidth,H=host.clientHeight;
+ const ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(W,H);host.prepend(ren.domElement);r3=ren;
+ const sc=new T.Scene();sc.background=new T.Color(css('--surface-2'));
+ const cam=new T.PerspectiveCamera(45,W/H,0.05,200);
+ const hemi=new T.HemisphereLight(0xffffff,0x444444,0.8);sc.add(hemi);
+ const sun=new T.DirectionalLight(0xffffff,0.6);sun.position.set(5,12,6);sc.add(sun);
+ const col=n=>new T.Color(css(n));
+ const M=(n,o)=>new T.MeshStandardMaterial({color:col(n),roughness:.85,transparent:o!==undefined,opacity:o===undefined?1:o});
+ const box=(w,h,d,m,x,y,z,g)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b;};
+ const L={};['geo','tags','nav','zones','actors','real','sens'].forEach(k=>{L[k]=new T.Group();sc.add(L[k]);});
+ const lineOf=(pts,n,y,g)=>{const geo=new T.BufferGeometry().setFromPoints(pts.map(p=>new T.Vector3(p[0],y,p[1])));g.add(new T.Line(geo,new T.LineBasicMaterial({color:col(n)})));};
+ let theta=0.7,phi=0.95,rad,target;
+ const agv=robot==='agv';let tick;
+ if(agv){
+  rad=19;target=new T.Vector3(0,0,0);
+  const fl=new T.Mesh(new T.PlaneGeometry(20,12),M('--surface-3'));fl.rotation.x=-Math.PI/2;L.geo.add(fl);
+  [[0,-6,20,.05],[0,6,20,.05],[-10,0,.05,12],[10,0,.05,12]].forEach(w=>box(w[2],.6,w[3],M('--text-muted',.35),w[0],.3,w[1],L.geo));
+  [[-6,-2.6],[-6,2.6],[0,2.6],[6,2.6]].forEach(([x,z])=>{
+   [.05,.75,1.45].forEach(y=>box(4,.06,1,M('--text-muted'),x,y,z,L.geo));
+   [[-1.95,-.45],[1.95,-.45],[-1.95,.45],[1.95,.45]].forEach(([a,b])=>box(.06,1.5,.06,M('--text-secondary'),x+a,.75,z+b,L.geo));
+   box(1.1,.4,.8,M('--gold'),x-1,1.0,z,L.geo);});
+  [[2,-2],[-3,-5.2]].forEach(([x,z])=>{box(1.2,.14,1,M('--gold'),x,.07,z,L.geo);box(1,.6,.9,M('--surface-1'),x,.44,z,L.geo);});
+  const dk=new T.Mesh(new T.PlaneGeometry(1.6,1.6),M('--success',.45));dk.rotation.x=-Math.PI/2;dk.position.set(8.6,.01,0);L.geo.add(dk);
+  for(let x=-9;x<=9;x+=1.5)for(let z=-4.5;z<=4.5;z+=1.5){const t=new T.Mesh(new T.PlaneGeometry(.22,.22),M('--text-primary'));t.rotation.x=-Math.PI/2;t.position.set(x,.006,z);L.tags.add(t);}
+  const zs=new T.Mesh(new T.PlaneGeometry(2.4,3),M('--danger',.22));zs.rotation.x=-Math.PI/2;zs.position.set(-8.6,.012,4.3);L.zones.add(zs);
+  const ng=new T.Mesh(new T.PlaneGeometry(3,1.6),M('--danger',.35));ng.rotation.x=-Math.PI/2;ng.position.set(4.5,.012,-5);L.zones.add(ng);
+  const path=[[-8.5,0],[-3,0],[-3,-4.2],[3,-4.2],[3,0],[8.6,0]];
+  lineOf(path,'--accent-solid',.03,L.nav);
+  path.forEach(p=>{const s=new T.Mesh(new T.SphereGeometry(.09,12,8),M('--accent-solid'));s.position.set(p[0],.06,p[1]);L.nav.add(s);});
+  lineOf(path.map((p,i)=>[p[0]+Math.sin(i*1.7)*.06,p[1]+Math.cos(i*2.3)*.07]),'--gold',.05,L.real);
+  const bot=new T.Group();box(.8,.22,.6,M('--accent-solid'),0,.2,0,bot);box(.3,.08,.3,M('--surface-1'),0,.35,0,bot);
+  [[-.25,.32],[.25,.32],[-.25,-.32],[.25,-.32]].forEach(([x,z])=>{const w=new T.Mesh(new T.CylinderGeometry(.09,.09,.05,16),M('--text-primary'));w.rotation.x=Math.PI/2;w.position.set(x,.09,z);bot.add(w);});
+  const cone=new T.Mesh(new T.ConeGeometry(.5,1.4,4,1,true),new T.MeshBasicMaterial({color:col('--warning'),transparent:true,opacity:.18,side:T.DoubleSide}));cone.rotation.z=Math.PI/2;cone.position.set(1.1,.2,0);L.sens.add(cone);
+  const foot=new T.Mesh(new T.PlaneGeometry(.35,.26),new T.MeshBasicMaterial({color:col('--success'),transparent:true,opacity:.5}));foot.rotation.x=-Math.PI/2;foot.position.set(.1,.015,0);L.sens.add(foot);
+  sc.add(bot);
+  const VRG=new T.Group();sc.add(VRG);let vrObjs={};
+  const buildVR=()=>{while(VRG.children.length)VRG.remove(VRG.children[0]);vrObjs={};
+   VR.forEach(r=>{const g=new T.Group();g.userData.vr=r.id;const B=BD(r);
+    box(B.w,.22,B.d,M(B.color),0,.17,0,g);
+    if(r.base==='arm'){const a1=new T.Mesh(new T.CylinderGeometry(.05,.05,.55,12),M('--text-secondary'));a1.position.set(0,.55,0);g.add(a1);const a2=new T.Mesh(new T.BoxGeometry(.4,.05,.05),M('--text-secondary'));a2.position.set(.18,.82,0);g.add(a2);}
+    const enc=r.sensors.some(s=>s.t==='enc');
+    [[-B.w/3,B.d/2+.03],[B.w/3,B.d/2+.03],[-B.w/3,-B.d/2-.03],[B.w/3,-B.d/2-.03]].forEach(([x,z])=>{const w=new T.Mesh(new T.CylinderGeometry(.08,.08,.05,14),M(enc?'--success':'--text-primary'));w.rotation.x=Math.PI/2;w.position.set(x,.08,z);g.add(w);});
+    if(r.id===vrSel){const R=Math.max(B.w,B.d)*.8,ring=new T.Mesh(new T.RingGeometry(R,R+.05,48),new T.MeshBasicMaterial({color:col('--accent'),side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);}
+    const cones=[];
+    r.sensors.forEach(s=>{const S=SENS[s.t];
+     if(s.t==='tof'||s.t==='camf'){const h=new T.Group();const m=new T.Mesh(new T.ConeGeometry(Math.tan(S.fov*Math.PI/360)*S.range,S.range,s.t==='tof'?20:4,1,true),new T.MeshBasicMaterial({color:col(S.col),transparent:true,opacity:.2,side:T.DoubleSide,depthWrite:false}));m.rotation.z=Math.PI/2;m.position.x=B.w/2+S.range/2;h.add(m);h.rotation.y=s.yaw*Math.PI/180;h.position.y=.24;g.add(h);cones.push({m,s});box(.05,.05,.08,M(S.col),B.w/2,0,0,h);}
+     else if(s.t==='camd'){const m=new T.Mesh(new T.PlaneGeometry(.35,.26),new T.MeshBasicMaterial({color:col(S.col),transparent:true,opacity:.55}));m.rotation.x=-Math.PI/2;m.position.set(B.w/4,.015,0);g.add(m);}
+     else if(s.t==='lidar'){const top=new T.Mesh(new T.CylinderGeometry(.07,.07,.08,16),M('--text-primary'));top.position.y=.33;g.add(top);const m=new T.Mesh(new T.RingGeometry(S.range-.03,S.range,72),new T.MeshBasicMaterial({color:col(S.col),transparent:true,opacity:.6,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.03;g.add(m);}
+     else if(s.t==='imu')box(.09,.04,.09,M('--warning'),0,.3,0,g);
+     else if(s.t==='bump')box(.04,.09,B.d+.08,M('--danger'),B.w/2+.03,.1,0,g);});
+    VRG.add(g);vrObjs[r.id]={g,cones};});};
+  const vrFrame=()=>{if(vrDirty){buildVR();vrDirty=false;}
+   VR.forEach(r=>{const o=vrObjs[r.id];if(!o)return;o.g.position.set(r.x,0,r.z);o.g.rotation.y=r.h;
+    o.cones.forEach(({m,s})=>{const S=SENS[s.t];m.material.color.set(css(rangeOf(r,s)<S.range-.05?'--danger':S.col));});});};
+  host._vrClick=(e,camera,el)=>{const rc=new T.Raycaster(),b=el.getBoundingClientRect();rc.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),camera);
+   if(!placing){const hs=rc.intersectObjects(VRG.children,true);if(hs.length){let o=hs[0].object;while(o&&o.userData.vr===undefined)o=o.parent;if(o){vrSel=o.userData.vr;vrChanged();return;}}}
+   const pt=new T.Vector3();if(placing&&rc.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),pt))addVR(placing,pt.x,pt.z);};
+  host._vrFrame=vrFrame;
+  const per=new T.Group();box(.34,1.25,.24,M('--text-secondary'),0,.63,0,per);const hd=new T.Mesh(new T.SphereGeometry(.13,16,12),M('--text-secondary'));hd.position.y=1.42;per.add(hd);L.actors.add(per);
+  const seg=[];let tot=0;for(let i=0;i<path.length-1;i++){const d=Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]);seg.push(d);tot+=d;}
+  let s=0,last=null;
+  tick=(t)=>{
+   const dt=last===null?0.016:Math.min(0.1,(t-last)/1000);last=t;
+   const px=0,pz=Math.sin(t*0.00035)*4.2;per.position.set(px,0,pz);
+   let rem=s%tot,i=0;while(rem>seg[i]){rem-=seg[i];i++;}
+   const a=path[i],b=path[i+1],f=rem/seg[i],x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f,h=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
+   const dx=px-x,dz=pz-z,ahead=dx*Math.cos(h)-dz*Math.sin(h),dist=Math.hypot(dx,dz);
+   const blocked=L.actors.visible&&ahead>0&&dist<1.5;
+   if(!blocked)s+=fv.spd*dt*(1-fv.kg/400);
+   bot.position.set(x,0,z);bot.rotation.y=h;
+   L.sens.position.set(x,0,z);L.sens.rotation.y=h;
+   $('h-state').textContent=blocked?`Stopped: person ${dist.toFixed(1)} m ahead`:'Driving a-to-dock';
+   $('h-state').className='pill '+(blocked?'warn':'acc');
+   $('h-pos').textContent=`x ${x.toFixed(2)} · y ${(-z).toFixed(2)} m`;
+  };
+ }else{
+  rad=3.2;target=new T.Vector3(0,.8,0);phi=1.05;
+  const fl=new T.Mesh(new T.PlaneGeometry(4,3),M('--surface-3'));fl.rotation.x=-Math.PI/2;L.geo.add(fl);
+  box(1.6,.05,.8,M('--gold'),0,.74,0,L.geo);[[-.75,-.35],[.75,-.35],[-.75,.35],[.75,.35]].forEach(([x,z])=>box(.05,.72,.05,M('--text-secondary'),x,.36,z,L.geo));
+  box(.4,.25,.3,M('--surface-1'),.55,.89,-.15,L.geo);
+  const base=new T.Mesh(new T.CylinderGeometry(.07,.08,.08,24),M('--text-primary'));base.position.set(0,.81,0);L.geo.add(base);
+  const head=new T.Group();head.position.set(0,.93,0);box(.16,.14,.12,M('--text-primary'),0,0,0,head);
+  const scr=new T.Mesh(new T.PlaneGeometry(.11,.11),new T.MeshBasicMaterial({color:col('--robot-mark')}));scr.position.set(0,0,.061);head.add(scr);sc.add(head);
+  const arc=new T.Mesh(new T.RingGeometry(.25,.27,32,1,Math.PI/2-0.7,1.4),new T.MeshBasicMaterial({color:col('--warning'),side:T.DoubleSide}));arc.rotation.x=-Math.PI/2;arc.position.set(0,.77,0);L.sens.add(arc);
+  const per=new T.Group();box(.36,.7,.24,M('--text-secondary'),0,1.05,0,per);const hd=new T.Mesh(new T.SphereGeometry(.12,16,12),M('--text-secondary'));hd.position.y=1.55;per.add(hd);L.actors.add(per);
+  const ray=new T.Mesh(new T.CylinderGeometry(.005,.005,1,6),new T.MeshBasicMaterial({color:col('--warning')}));L.sens.add(ray);
+  const real=new T.Mesh(new T.CylinderGeometry(.004,.004,.5,6),new T.MeshBasicMaterial({color:col('--gold')}));L.real.add(real);
+  tick=(t)=>{
+   const ang=Math.sin(t*0.0004)*0.9,px=Math.sin(ang)*1.1,pz=Math.cos(ang)*1.1;per.position.set(px,0,pz);
+   const pan=Math.max(-0.7,Math.min(0.7,ang));head.rotation.y=pan;
+   ray.position.set(px/2,1.2,pz/2);ray.lookAt(px,1.55,pz);ray.rotateX(Math.PI/2);ray.scale.y=1.1;
+   real.position.set(Math.sin(pan-0.04)*.25,.93,Math.cos(pan-0.04)*.25);real.rotation.set(Math.PI/2,0,-(pan-0.04));
+   $('h-state').textContent=Math.abs(ang)>0.7?'Voice outside pan range: turning to the limit':'Following voice';
+   $('h-state').className='pill '+(Math.abs(ang)>0.7?'warn':'acc');
+   $('h-pos').textContent=`pan ${Math.round(90+pan*57.3)}° · limit 50–130°`;
+  };
+ }
+ const place=()=>{cam.position.set(target.x+rad*Math.sin(phi)*Math.sin(theta),target.y+rad*Math.cos(phi),target.z+rad*Math.sin(phi)*Math.cos(theta));cam.lookAt(target);};
+ let drag=null;const cv=ren.domElement;cv.style.cursor='grab';cv.setAttribute('aria-label','3D world, drag to orbit');
+ let down=null;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];down=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;theta-=(e.clientX-drag[0])*0.008;phi=Math.max(.25,Math.min(1.45,phi-(e.clientY-drag[1])*0.006));drag=[e.clientX,e.clientY];});
+ cv.addEventListener('pointerup',e=>{drag=null;if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5&&host._vrClick)host._vrClick(e,cam,cv);down=null;});
+ cv.addEventListener('wheel',e=>{e.preventDefault();rad=Math.max(agv?5:1.5,Math.min(agv?35:7,rad*(1+e.deltaY*0.001)));},{passive:false});
+ const light=()=>{const k=0.25+fv.lux/1000*0.9;hemi.intensity=k;sun.intensity=k*0.7;};light();
+ $('layers').onchange=e=>{const k=e.target.dataset.l;if(L[k])L[k].visible=e.target.checked;};
+ FACT.forEach(f=>{$('f-'+f[0]).oninput=e=>{fv[f[0]]=+e.target.value;$('fv-'+f[0]).textContent=fv[f[0]]+' '+f[2];light();};});
+ $('rand').onclick=()=>{
+  let n=0;const risk=(fv.lux<150?6:fv.lux<300?2:0)+(fv.spd>0.7?5:fv.spd>0.5?2:0)+(fv.wear>40?5:fv.wear>20?2:0)+(fv.fr<0.4?4:0)+(fv.kg>40?2:0);
+  const fail=Math.min(60,1+risk*2),iv=setInterval(()=>{n=Math.min(200,n+8);$('rbar').style.width=(n/2)+'%';$('rres').textContent=`${n}/200`;
+   if(n>=200){clearInterval(iv);$('rbar').className=fail>8?'warn':'ok';$('rres').textContent=`${200-fail}/200 passed`;
+    $('rfail').textContent=fail>8?`Worst: light under ${Math.max(80,fv.lux-250)} lx with speed over ${(fv.spd+0.1).toFixed(1)} m/s → tags missed, 9 cm off at the dock. Handed to Troubleshooter.`:'Worst: a person stepping out 0.9 m ahead → stopped in 14 cm, inside the 10 cm + margin rule.';}},40);};
+ let fN=0;const loop=t=>{tick(t||0);if(host._vrFrame)host._vrFrame();if(++fN%8===0)updReadouts();place();ren.render(sc,cam);raf=requestAnimationFrame(loop);};
+ vrDirty=true;loop(0);
+}
+
+function renderSide(){
+ const r=R[robot];
+ $('r-desk').setAttribute('aria-pressed',robot==='desk');$('r-agv').setAttribute('aria-pressed',robot==='agv');
+ const badge={improve:INC[robot].filter(i=>i.state!=='Closed').length,run:robot==='agv'&&applied?1:0};
+ $('cats').innerHTML=STAGES.map(st=>`<button class="stg" data-stage="${st[0]}" aria-current="${stageOf(cat)[0]===st[0]}"><svg viewBox="0 0 24 24">${st[4]}</svg><b>${st[1]}</b>${badge[st[0]]?`<span class="n">${badge[st[0]]}</span>`:'<span></span>'}<small>${st[2]}</small></button>`).join('');
+ renderNeeds();
+ $('proj').textContent=r.proj;$('rstate').className='pill '+r.state[0];$('rstate').innerHTML='<span class="d"></span>'+r.state[1];
+ $('sb-robot').textContent=r.sb;
+ $('stab').textContent=robot==='desk'?'Robot: look toward voice':'AGV: drift after 3 m';
+}
+function renderPane(){
+ cancelAnimationFrame(raf);
+ if(r3){r3.dispose();r3=null;}
+ const st=stageOf(cat);$('mtitle').textContent=st[1];
+ $('subtabs').innerHTML=st[3].map(([k,l])=>`<button role="tab" data-c="${k}" aria-selected="${k===cat}">${l}</button>`).join('');
+ [...$('cats').children].forEach(b=>b.setAttribute('aria-current',b.dataset.stage===st[0]));
+ $('b-sim').hidden=st[0]!=='test';$('b-flash').hidden=st[0]!=='run';
+ const key=(cat==='overview'||cat==='sim')?robot+'_'+cat:cat;
+ $('pane').innerHTML=key.endsWith('_overview')?statusStrip()+more('ov-'+robot,robot==='agv'?'Task layout, sensors and checks before hardware':'Board, pins, limits and flash regions',P[key]()):P[key]();
+ if(key==='agv_sim')runSim(); if(key==='desk_sim')runFace(); if(cat==='tele')drawTele(); if(cat==='world')runWorld(); if(cat==='health')drawBody(); if(cat==='add')wireAdd(); if(cat==='build'){wireBuild();runBuild3D();} if(cat==='work')wireWork();
+}
+function go(c){if(focus3d&&c!=='world'&&c!=='build'){focus3d=false;$('app').classList.remove('f3');}cat=c;renderPane();if(typeof renderSide==='function')[...$('cats').children].forEach(b=>b.setAttribute('aria-current',b.dataset.stage===stageOf(c)[0]));}
+function wireAdd(){$('a-next').onclick=()=>{if(addStep<5){addStep++;renderPane();}else{toast('robot.yaml written: review the diff');go('overview');}};$('a-back').onclick=()=>{if(addStep>0){addStep--;renderPane();}};document.querySelectorAll('.wiz button').forEach(b=>b.onclick=()=>{addStep=+b.dataset.step;renderPane();});}
+function wireWork(){$('apply').onclick=()=>{applied=true;renderSide();toast('Applied and committed as 9f2c1ab');renderPane();};$('newtask').onclick=()=>{$('compose').hidden=false;$('c-goal').focus();};}
+$('pane').addEventListener('click',e=>{if(e.target.closest('[data-focus]'))setFocus(!focus3d);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focus3d&&!placing&&$('scrim').hidden&&$('compose').hidden)setFocus(false);});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-stage]');if(!b)return;const st=STAGES.find(x=>x[0]===b.dataset.stage);go(st[3][0][0]);renderSide();});
+$('subtabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)go(b.dataset.c);});
+$('needs').onclick=()=>{const h=$('inbox').hidden;$('inbox').hidden=!h;$('needs').setAttribute('aria-expanded',h);};
+$('inbox').addEventListener('click',e=>{const b=e.target.closest('[data-need]');if(!b)return;$('inbox').hidden=true;needsList()[+b.dataset.need][2]();});
+$('pane').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;if(g==='flash')openFlash();else{if(g==='health')incSel=robot==='agv'?'INC-14':'INC-3';go(g);}});
+$('c-cancel').onclick=()=>{$('compose').hidden=true;};
+$('c-draft').onclick=()=>{$('compose').hidden=true;toast('Draft saved');};
+$('c-go').onclick=()=>{$('compose').hidden=true;toast('Task queued: Firmware, in its own worktree');reply({a:'Queued for <b>Firmware</b> on a new <code>agent/…</code> branch. It must pass the chosen scenarios and 200 randomized runs in the simulator before Safety review. No hardware actions.'});};
+$('cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(b)go(b.dataset.c);});
+$('pane').addEventListener('click',e=>{const r=e.target.closest('[data-inc]');if(r){incSel=r.dataset.inc;renderPane();return;}const c=e.target.closest('[data-cmd]');if(c)run(c.dataset.cmd);});
+
+function runSim(){
+ const cv=$('cv'),g=cv.getContext('2d'),W=cv.width,H=cv.height,k=30,ox=20,oy=30;
+ const X=x=>ox+(x+10)*k,Y=z=>oy+(z+6)*k;
+ const toW=e=>{const b=cv.getBoundingClientRect();return [((e.clientX-b.left)*W/b.width-ox)/k-10,((e.clientY-b.top)*H/b.height-oy)/k-6];};
+ const pts=[];for(let i=0;i<ROUTE.length-1;i++){const a=ROUTE[i],b=ROUTE[i+1],n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*6);for(let j=0;j<n;j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);}
+ pts.push(ROUTE[ROUTE.length-1]);
+ const odo=[],est=[];let dx=0,dz=0,ex=0,ez=0,tags=0;
+ pts.forEach((p,i)=>{const d=.012+Math.sin(i/9)*.006;dx+=d;dz+=.008;ex+=d;ez+=.008;
+  const on=i%9===0;if(on){ex*=.1;ez*=.1;tags++;}odo.push([p[0]+dx,p[1]+dz]);est.push([p[0]+ex,p[1]+ez,on,tags]);});
+ let step=reduce?pts.length-1:0,n=0,mouse=null,dragging=null,dragMoved=false;
+ function wedge(r,s){const S=SENS[s.t];g.beginPath();
+  if(S.fov<360)g.moveTo(X(r.x),Y(r.z));
+  sensAngles(r,s).forEach((a,i)=>{const d=rayDist(r.x,r.z,a,S.range),px=X(r.x+Math.cos(a)*d),py=Y(r.z-Math.sin(a)*d);i||S.fov<360?g.lineTo(px,py):g.moveTo(px,py);});
+  g.closePath();const near=rangeOf(r,s)<S.range-.05&&s.t!=='lidar';g.globalAlpha=.2;g.fillStyle=css(near?'--danger':S.col);g.fill();g.globalAlpha=1;}
+ function bot(r,ghost){const B=BD(r);g.save();g.translate(X(r.x),Y(r.z));g.rotate(-r.h);
+  g.globalAlpha=ghost?.45:1;g.fillStyle=css(B.color);g.fillRect(-B.w*k/2,-B.d*k/2,B.w*k,B.d*k);
+  g.fillStyle=css('--surface-1');g.beginPath();g.moveTo(B.w*k/2-2,0);g.lineTo(B.w*k/2-8,-5);g.lineTo(B.w*k/2-8,5);g.fill();
+  if(!ghost&&r.sensors.some(s=>s.t==='bump')){g.fillStyle=css('--danger');g.fillRect(B.w*k/2,-B.d*k/2,3,B.d*k);}
+  if(!ghost&&r.id===vrSel){g.strokeStyle=css('--accent');g.lineWidth=2;g.strokeRect(-B.w*k/2-4,-B.d*k/2-4,B.w*k+8,B.d*k+8);}
+  g.restore();g.globalAlpha=1;
+  if(!ghost){g.fillStyle=css('--text-secondary');g.font='10px '+css('--font-mono');g.fillText(r.name,X(r.x)-14,Y(r.z)+B.d*k/2+13);}}
+ function frame(){
+  g.clearRect(0,0,W,H);
+  g.fillStyle=css('--surface-3');g.fillRect(X(-10),Y(-6),20*k,12*k);
+  g.fillStyle=css('--text-muted');for(let x=-9;x<=9;x+=1.5)for(let z=-4.5;z<=4.5;z+=1.5)g.fillRect(X(x)-2,Y(z)-2,4,4);
+  g.globalAlpha=.25;g.fillStyle=css('--danger');g.fillRect(X(-9.8),Y(2.8),2.4*k,3*k);g.fillRect(X(3),Y(-5.8),3*k,1.6*k);g.globalAlpha=.45;g.fillStyle=css('--success');g.fillRect(X(7.8),Y(-.8),1.6*k,1.6*k);g.globalAlpha=1;
+  OBST.forEach((o,i)=>{g.fillStyle=css(i<4?'--text-secondary':'--gold');g.fillRect(X(o.x-o.w/2),Y(o.z-o.d/2),o.w*k,o.d*k);});
+  g.strokeStyle=css('--border-strong');g.lineWidth=2;g.strokeRect(X(-10),Y(-6),20*k,12*k);
+  g.font='10px '+css('--font-mono');g.fillStyle=css('--text-secondary');g.fillText('racks',X(-7.5),Y(-3.3));g.fillText('dock',X(8),Y(-1));g.fillText('slow zone',X(-9.7),Y(2.6));
+  const line=(a,c,w,d)=>{g.strokeStyle=css(c);g.lineWidth=w;g.setLineDash(d||[]);g.beginPath();a.slice(0,step+1).forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke();g.setLineDash([]);};
+  line(pts,'--text-muted',1.5,[4,4]);line(odo,'--warning',2);line(est,'--accent',2.5);
+  g.fillStyle=css('--success');est.slice(0,step+1).forEach(p=>{if(p[2]){g.beginPath();g.arc(X(p[0]),Y(p[1]),3,0,7);g.fill();}});
+  const a=est[step];g.fillStyle=css('--text-primary');g.fillRect(X(a[0])-7,Y(a[1])-6,14,12);g.fillText('AGV-01',X(a[0])-16,Y(a[1])-10);
+  VR.forEach(r=>r.sensors.filter(s=>SENS[s.t].range).forEach(s=>wedge(r,s)));
+  VR.forEach(r=>bot(r));
+  if(placing&&mouse)bot({x:mouse[0],z:mouse[1],h:0,base:placing,sensors:[]},true);
+  const err=q=>Math.round(Math.hypot(q[step][0]-pts[step][0],q[step][1]-pts[step][1])*100);
+  $('s-odo').textContent=err(odo)+' cm';$('s-est').textContent=err(est)+' cm';$('s-tags').textContent=a[3];
+  n++;if(n%6===0)updReadouts();if(step<pts.length-1&&n%2===0)step++;
+  raf=requestAnimationFrame(frame);
+ }
+ const pick=([x,z])=>[...VR].reverse().find(r=>{const B=BD(r);return Math.hypot(x-r.x,z-r.z)<Math.max(B.w,B.d)*.7;});
+ cv.addEventListener('pointermove',e=>{mouse=toW(e);if(dragging){const [x,z]=mouse;if(!hitAt(x,z)){if(Math.hypot(x-dragging.x,z-dragging.z)>.02)dragMoved=true;dragging.x=x;dragging.z=z;}}cv.style.cursor=placing?'crosshair':pick(mouse)?'grab':'default';});
+ cv.addEventListener('pointerleave',()=>{mouse=null;});
+ cv.addEventListener('pointerdown',e=>{const w=toW(e);if(placing){addVR(placing,w[0],w[1]);return;}const r=pick(w);if(r){dragging=r;dragMoved=false;try{cv.setPointerCapture(e.pointerId);}catch(_){}}});
+ cv.addEventListener('pointerup',()=>{if(dragging){if(!dragMoved&&vrSel!==dragging.id){vrSel=dragging.id;vrChanged();}dragging=null;vrDirty=true;updReadouts();}});
+ $('replay').onclick=()=>{step=0;};
+ frame();
+}
+function runFace(){
+ const g=$('face').getContext('2d');let mood='happy',t=0;
+ function draw(){
+  g.fillStyle=css('--robot-ink');g.fillRect(0,0,240,240);
+  g.fillStyle=css('--robot-mark');g.strokeStyle=css('--robot-mark');g.lineWidth=8;g.lineCap='round';
+  const bl=(t%240<6)?0.15:1;
+  const eye=x=>{g.beginPath();if(mood==='surprised')g.arc(x,100,18,0,7);else g.ellipse(x,100,14,22*bl,0,0,7);g.fill();};
+  eye(85);eye(155);
+  if(mood==='angry'){g.beginPath();g.moveTo(65,70);g.lineTo(100,82);g.moveTo(175,70);g.lineTo(140,82);g.stroke();}
+  if(mood==='sorry'||mood==='sad'){g.beginPath();g.moveTo(65,82);g.lineTo(100,70);g.moveTo(175,82);g.lineTo(140,70);g.stroke();}
+  g.beginPath();
+  if(mood==='happy')g.arc(120,150,30,0.15*Math.PI,0.85*Math.PI);
+  else if(mood==='sad'||mood==='sorry')g.arc(120,185,28,1.2*Math.PI,1.8*Math.PI);
+  else if(mood==='surprised')g.arc(120,165,12,0,7);
+  else{g.moveTo(95,165);g.lineTo(145,165);}
+  g.stroke();t++;if(!reduce)raf=requestAnimationFrame(draw);
+ }
+ draw();
+ const log=(c,m)=>{const d=document.createElement('div');d.className=c;d.textContent=m;$('vlog').appendChild(d);$('vlog').scrollTop=1e6;};
+ $('moods').onclick=e=>{const b=e.target.closest('button');if(!b)return;mood=b.dataset.m;[...$('moods').children].forEach(x=>x.setAttribute('aria-pressed',x===b));log('ok','ok face speaking '+mood);if(reduce)draw();};
+ const lim={pan:[50,130],tilt:[70,110]};
+ ['pan','tilt'].forEach(s=>{$(s).oninput=e=>{$(s+'v').textContent=e.target.value+'°';};
+  $(s).onchange=e=>{const v=+e.target.value,[lo,hi]=lim[s];
+   if(v<lo||v>hi){log('err',`refused by KOY: ${s} ${v} is outside ${lo}–${hi} (robot.yaml)`);const c=Math.min(hi,Math.max(lo,v));e.target.value=c;$(s+'v').textContent=c+'°';}
+   else log('ok',`ok ${s} ${v}`);};});
+}
+function drawTele(){
+ const cv=$('tc'),g=cv.getContext('2d'),W=cv.width,H=cv.height,l=40,b=26,top=12,n=60,ys=[];
+ for(let i=0;i<n;i++)ys.push(robot==='agv'?Math.max(0.4,(i%12)*0.55+Math.sin(i)*0.4):62+Math.sin(i/3)*6+(i%7)*1.5);
+ const max=robot==='agv'?8:100,ticks=robot==='agv'?[0,2,4,6,8]:[0,25,50,75,100];
+ const X=i=>l+(W-l-10)*i/(n-1),Y=v=>top+(H-top-b)*(1-v/max);
+ g.clearRect(0,0,W,H);g.font='11px '+css('--font-mono');g.fillStyle=css('--text-muted');g.strokeStyle=css('--grid');g.lineWidth=1;
+ ticks.forEach(t=>{g.beginPath();g.moveTo(l,Y(t));g.lineTo(W-10,Y(t));g.stroke();g.fillText(t,6,Y(t)+4);});
+ [0,15,30,45,59].forEach(i=>g.fillText(robot==='agv'?i*2+'s':'#'+(i+1),X(i)-8,H-6));
+ if(robot==='desk'){g.setLineDash([5,4]);g.strokeStyle=css('--warning');g.beginPath();g.moveTo(l,Y(15));g.lineTo(W-10,Y(15));g.stroke();g.setLineDash([]);g.fillStyle=css('--warning');g.fillText('threshold 15%',l+6,Y(15)-5);}
+ g.beginPath();ys.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.strokeStyle=css('--accent');g.lineWidth=2;g.stroke();
+ g.lineTo(X(n-1),Y(0));g.lineTo(X(0),Y(0));g.closePath();g.fillStyle=css('--accent-bg');g.fill();
+ g.fillStyle=css('--accent-solid');g.beginPath();g.arc(X(n-1),Y(ys[n-1]),4,0,7);g.fill();
+}
+
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),2600);}
+function openFlash(){
+ const r=R[robot];$('mdl').innerHTML=r.flash.map(f=>`<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join('');
+ const blocked=robot==='agv';$('watch').checked=false;$('watch').disabled=blocked;$('m-ok').disabled=true;
+ $('m-ok').textContent=blocked?'Blocked: sim must pass':'Approve and flash';$('scrim').hidden=false;$('m-cancel').focus();
+}
+$('b-flash').onclick=openFlash;
+$('b-sim').onclick=()=>run('/robot sim');
+$('stop').onclick=()=>run('/robot stop');
+$('watch').onchange=e=>{$('m-ok').disabled=!e.target.checked;};
+$('m-cancel').onclick=()=>{$('scrim').hidden=true;};
+$('m-ok').onclick=()=>{$('scrim').hidden=true;renderNeeds();toast('Approved by you · flashing ota_1 (mockup: nothing written)');reply({a:'Flashed <code>ota_1</code> with 64448e0 after your approval. Serial shows <code>ok ready</code>. Next: bench wake trial.',acts:['/robot bench','/robot rollback']});};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('scrim').hidden=true;$('compose').hidden=true;}});
+$('r-desk').onclick=()=>{robot='desk';renderSide();renderPane();renderChat();};
+$('r-agv').onclick=()=>{robot='agv';renderSide();renderPane();renderChat();};
+$('v-app').onclick=()=>{$('stage').hidden=false;$('road').hidden=true;$('v-app').setAttribute('aria-pressed',true);$('v-road').setAttribute('aria-pressed',false);fit();};
+$('v-road').onclick=()=>{$('stage').hidden=true;$('road').hidden=false;$('v-road').setAttribute('aria-pressed',true);$('v-app').setAttribute('aria-pressed',false);};
+$('cmdtable').innerHTML='<tr><th>Command</th><th>What it does</th></tr>'+COMMANDS.map(c=>`<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td></tr>`).join('');
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',renderPane);
+
+seed();renderSide();renderPane();renderChat();fit();
+})();
+</script>

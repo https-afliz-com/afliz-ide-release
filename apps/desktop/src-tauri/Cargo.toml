@@ -1,0 +1,51 @@
+[package]
+name = "koy-desktop"
+description = "KOY IDE desktop shell (Tauri): the app window, the native menu, updates — with the KOY gateway in-process"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+default-run = "koy-ide"
+
+[[bin]]
+name = "koy-ide"
+path = "src/main.rs"
+
+[features]
+default = ["sandbox"]
+# Development builds can run on the stub model and demo data (KOY_ENV=sandbox). Release builds turn it off
+# (`--no-default-features`): the installers contain no sandbox.
+sandbox = ["koy-gateway/sandbox"]
+# Serve the built UI (apps/frontend/dist) from the app instead of the Vite dev server (`tauri build` turns it on).
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+koy-gateway = { path = "../../../crates/koy-gateway", default-features = false }
+tauri = { version = "2.12", features = [] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2.8"
+tauri-plugin-opener = "2.7"
+tauri-plugin-updater = "2.13"
+tauri-plugin-notification = "2.6"
+tauri-plugin-process = "2.4"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+dirs = "6"
+url = "2"
+base64 = "0.22"
+rand = "0.8"
+hex = "0.4"
+sysinfo = "0.33"
+parking_lot = "0.12"
+chrono = "0.4"
+# Reading secrets an Electron build of KOY IDE stored with safeStorage (moved into the keychain once).
+aes = "0.8"
+cbc = "0.1"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+sha1 = "0.10"
+aes-gcm = "0.10"

@@ -1,0 +1,79 @@
+[
+  {
+    "key": "auto",
+    "label": "Auto",
+    "icon": "sparkles",
+    "defaultModelId": null,
+    "latency": "varies",
+    "cost": "varies",
+    "summary": "KOY picks Fast, Balanced, or Private / local per task based on risk and workspace trust.",
+    "dataBoundary": "follows whichever profile KOY selects for the task",
+    "toolBoundary": "follows whichever profile KOY selects for the task"
+  },
+  {
+    "key": "performance",
+    "label": "Performance",
+    "icon": "rocket",
+    "defaultModelId": null,
+    "latency": "per model",
+    "cost": "per model",
+    "summary": "The best results: the strongest model you can use, whatever it costs.",
+    "dataBoundary": "leaves workspace to provider",
+    "toolBoundary": "full effective permissions"
+  },
+  {
+    "key": "reliable",
+    "label": "Reliable",
+    "icon": "currency-dollar",
+    "defaultModelId": null,
+    "latency": "per model",
+    "cost": "per model",
+    "summary": "The lowest cost: free local models first, then the cheapest capable cloud model.",
+    "dataBoundary": "stays local when a local model is used",
+    "toolBoundary": "full effective permissions"
+  },
+  {
+    "key": "fast",
+    "label": "Fast",
+    "icon": "bolt",
+    "defaultModelId": null,
+    "latency": "per model",
+    "cost": "per model",
+    "summary": "Lowest-latency allowed model for short, low-risk assistance.",
+    "dataBoundary": "leaves workspace to provider",
+    "toolBoundary": "restricted — no shell access"
+  },
+  {
+    "key": "balanced",
+    "label": "Balanced",
+    "icon": "scale",
+    "defaultModelId": null,
+    "latency": "per model",
+    "cost": "per model",
+    "summary": "Best quality/cost balance for a normal coding task.",
+    "dataBoundary": "leaves workspace to provider",
+    "toolBoundary": "full effective permissions"
+  },
+  {
+    "key": "private-local",
+    "label": "Private / local",
+    "icon": "lock",
+    "defaultModelId": null,
+    "latency": "per model",
+    "cost": "per model",
+    "summary": "Runs on your local/open-weight model for sensitive repository work.",
+    "dataBoundary": "never leaves this machine — outbound network denied by default",
+    "toolBoundary": "full effective permissions"
+  },
+  {
+    "key": "review-only",
+    "label": "Review-only",
+    "icon": "eye",
+    "defaultModelId": null,
+    "latency": "per model",
+    "cost": "per model",
+    "summary": "Independent verification — read-only tools, no write permission.",
+    "dataBoundary": "leaves workspace to provider",
+    "toolBoundary": "read-only — no write permission"
+  }
+]

@@ -1,0 +1,3 @@
+{ "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "paths": { "@koy/shared": ["../../packages/shared/src/index.ts"] } },
+  "include": ["gateway.ts", "test"] }

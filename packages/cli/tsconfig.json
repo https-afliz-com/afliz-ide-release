@@ -1,0 +1,3 @@
+{ "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "paths": { "@koy/shared": ["../shared/src/index.ts"], "@koy/sdk": ["../sdk/src/index.ts"], "@koy/sdk/headless": ["../sdk/src/headless.ts"] } },
+  "include": ["src"] }

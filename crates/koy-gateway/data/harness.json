@@ -1,0 +1,755 @@
+{
+  "version": "9af6d35b51b1",
+  "commit": null,
+  "branch": null,
+  "repo": null,
+  "syncedAt": "2026-10-08T02:41:54.788Z",
+  "license": "Business Source License 1.1 — Anh Luu Services Co. Ltd.",
+  "rules": "# AFLIZ AI Harness\n\n## Working Principles\n\n- When a task maps to a command in `assistant/commands/`, invoke that command — do not improvise a different workflow.\n- Before implementing anything non-trivial, run AFLIZ-pm-orchestrator or confirm a task list exists.\n- Never skip the verify step. Report done only after tester-2 or a manual check confirms the behavior works.\n- Use sub-agents for context isolation. Each phase of a loop gets a fresh context window.\n\n## Component Map\n\n| What                | Where                                          |\n| ------------------- | ---------------------------------------------- |\n| Orchestrators       | `assistant/commands/`                          |\n| Sub-agent templates | `assistant/agents/`                            |\n| Hooks               | `hooks/` (project) + `assistant/hooks/` (docs) |\n| Skills              | `assistant/skills/`                            |\n| MCP config          | `domain/mcp/`                                  |\n| Memory setup        | `domain/memory/`                               |\n\n## Key Rules\n\n- Do not auto-generate this file. Human-written only.\n- Do not add directory listings or codebase overviews here.\n- MCP servers: disable any server you are not actively using in `.claude/settings.json`.\n- Back-pressure: enable `failFast` and filter noisy tool output to stay in the smart zone.",
+  "teams": [
+    {
+      "id": "h1",
+      "name": "Harness team 1"
+    },
+    {
+      "id": "h2",
+      "name": "AFLIZ (team 2)"
+    },
+    {
+      "id": "h3",
+      "name": "Harness team 3"
+    }
+  ],
+  "agents": [
+    {
+      "key": "explore",
+      "name": "Explore",
+      "icon": "search",
+      "team": "h2",
+      "description": "Use this agent for read-only codebase research before planning a coding task. Coder-1 must NOT write or edit any files.",
+      "template": "I'm implementing [task description]. Before writing any code, research the codebase and answer the following.\n\nTicket: [TICKET-ID or \"none\"]\nGoal: [what needs to be built or fixed — one sentence]\n\nResearch tasks:\n1. Find existing implementations of [pattern/feature] — where do similar things live?\n2. Identify which files will need to change.\n3. Find any utilities, types, or helpers that the implementation should reuse.\n4. Check for any existing tests for the affected code.\n\nDo NOT write any code or edit any files. Research only.\n\nReturn:\n- Relevant file paths with line numbers\n- Key excerpts (under 3 lines each) for each finding\n- A list of utilities/helpers to reuse\n- A one-paragraph summary of what you found\n- Any gotchas or constraints (e.g. \"this module uses a singleton, don't create a second instance\")\n\nKeep the total response under 400 words.",
+      "rules": [
+        "Provide the exact task description and ticket ID so the agent searches with full context.",
+        "The agent must return file:line references — vague \"look in the utils folder\" answers are not acceptable.",
+        "Cap the response at 400 words to prevent context bloat in the parent (coder-2/orchestrator).",
+        "If the task touches multiple domains, scope this agent to one domain at a time and run it in parallel."
+      ],
+      "whenToUse": [
+        "First step in the AFLIZ-code-builder loop before any planning or implementation",
+        "When you need to answer \"does X already exist?\" before building X",
+        "When the affected files are not obvious from the ticket description",
+        "Full chain: **coder-1** → coder-2 → coder-3 → tester-2"
+      ],
+      "readOnly": true,
+      "tools": [
+        "fs:read"
+      ],
+      "profile": "fast",
+      "requires": [],
+      "source": "harness-team-2/assistant/agents/coder-1.md",
+      "core": true,
+      "legacy": [
+        "h1-explore",
+        "h2-coder-1"
+      ],
+      "variants": [
+        {
+          "team": "h1",
+          "source": "harness-team-1/agents/explore.md",
+          "description": "Use this template when you need read-only research: finding files, locating symbols, understanding existing patterns. The explore agent must NOT write or edit any files.",
+          "template": "I'm working on [goal]. I need you to research [specific question].\n\nContext already established:\n- [What you know / what you've already looked at]\n- [What you've ruled out]\n\nYour task:\n1. [Specific search or lookup task]\n2. [Second lookup if needed]\n\nDo NOT implement anything. Do NOT edit files. Research only.\n\nReturn:\n- Relevant file paths with line numbers\n- Key excerpts (< 3 lines each)\n- A one-paragraph summary of what you found\n\nKeep the total response under 300 words.",
+          "rules": [
+            "Provide the agent with exact file paths or symbols if you already know them — don't make it guess.",
+            "Cap the response length explicitly. Unconstrained output bloats the parent context.",
+            "If you need both exploration and planning, use two separate agents: explore first, then plan.",
+            "The dispatching agent should only receive the summary + file refs, not raw tool output."
+          ],
+          "whenToUse": [
+            "Finding where a symbol or function is defined",
+            "Locating which files reference a module or pattern",
+            "Understanding the structure of an unfamiliar directory",
+            "Answering \"does X already exist?\" before implementing X"
+          ]
+        }
+      ],
+      "duplicates": []
+    },
+    {
+      "key": "plan",
+      "name": "Plan",
+      "icon": "map",
+      "team": "h2",
+      "description": "Use this agent to design an implementation plan from coder-1 exploration results. Coder-2 reads code but does NOT write or edit any files.",
+      "template": "Design an implementation plan for the following task. Use the exploration results below — do not re-explore the codebase.\n\nTicket: [TICKET-ID or \"none\"]\nGoal: [what needs to be built or fixed — one sentence]\n\nExploration results (from coder-1):\n- [file:line — finding]\n- [file:line — finding]\n- Utilities to reuse: [list from coder-1]\n- Summary: [coder-1 summary paragraph]\n\nConstraints:\n- [Any hard constraints — performance, compatibility, forbidden patterns]\n- [Existing conventions to follow]\n\nDesign the implementation plan. For each step:\n1. What file to change and at which line\n2. What specifically to add/modify/remove\n3. Why this approach (one sentence)\n4. Any edge cases to handle at this step\n\nDo NOT write code. Return a numbered step-by-step plan only.\nKeep it under 500 words.",
+      "rules": [
+        "Pass coder-1 results verbatim as file:line references — do not summarize or paraphrase.",
+        "Name every constraint upfront. The plan agent cannot make good trade-off decisions without them.",
+        "The plan must specify exact file paths and line ranges — \"somewhere in the auth module\" is not acceptable.",
+        "If the plan reveals new unknowns, spawn another coder-1 agent rather than expanding scope here.",
+        "Receive the plan as-is and pass it directly to coder-3. Do not re-plan unless coder-3 reports a blocker."
+      ],
+      "whenToUse": [
+        "Second step in the AFLIZ-code-builder loop, after coder-1 returns exploration results",
+        "When multiple valid implementation approaches exist and trade-off analysis is needed",
+        "Full chain: coder-1 → **coder-2** → coder-3 → tester-2"
+      ],
+      "readOnly": true,
+      "tools": [
+        "fs:read"
+      ],
+      "profile": "balanced",
+      "requires": [],
+      "source": "harness-team-2/assistant/agents/coder-2.md",
+      "core": true,
+      "legacy": [
+        "planner",
+        "h1-plan",
+        "h2-coder-2"
+      ],
+      "variants": [
+        {
+          "team": "h1",
+          "source": "harness-team-1/agents/plan.md",
+          "description": "Use this template when you need a design agent to produce an implementation plan from exploration results. The plan agent reads code but does NOT write or edit any files.",
+          "template": "I need you to design an implementation plan for [feature/fix].\n\nBackground:\n- Goal: [what we're trying to accomplish]\n- Constraint: [any hard constraints — deadlines, compatibility, forbidden approaches]\n\nExploration results (from prior research):\n- [File path:line — relevant finding]\n- [File path:line — relevant finding]\n- [Summary of existing patterns found]\n\nRequirements:\n1. [Requirement 1]\n2. [Requirement 2]\n\nDesign the implementation plan. For each step:\n- What to change and where (file:line)\n- Why this approach over alternatives\n- Any edge cases to handle\n\nDo NOT write code. Return a numbered step-by-step plan only.\nKeep it under 400 words.",
+          "rules": [
+            "Pass exploration results as concrete file paths and excerpts, not vague summaries.",
+            "Name the constraints upfront — the plan agent can't make good trade-off decisions without them.",
+            "Receive the plan as-is; do your own synthesis before implementing. Don't ask the plan agent to implement.",
+            "If the plan reveals new unknowns, spawn another explore agent rather than expanding the plan agent's scope."
+          ],
+          "whenToUse": [
+            "Before starting any implementation that touches more than 2–3 files",
+            "When multiple valid approaches exist and you need structured trade-off analysis",
+            "When requirements are clear but the optimal file/function to change is not"
+          ]
+        }
+      ],
+      "duplicates": []
+    },
+    {
+      "key": "implement",
+      "name": "Implement",
+      "icon": "＜＞",
+      "team": "h2",
+      "description": "Use this agent to execute a well-scoped implementation from a coder-2 plan. Coder-3 writes code and must verify before returning.",
+      "template": "Implement the following plan. You have everything you need below — do not explore the broader codebase unless a specific gap blocks you from proceeding.\n\nTicket: [TICKET-ID or \"none\"]\nTask: [one sentence describing what to build or fix]\n\nImplementation plan (from coder-2):\n1. [file:line — what to change]\n2. [file:line — what to change]\n3. [file:line — what to change]\n\nUtilities to reuse:\n- [path/to/util.ts:functionName — how to use it]\n\nConstraints:\n- Do not refactor beyond the plan scope.\n- Do not add comments explaining what the code does.\n- Follow the existing patterns in each file.\n\nWhen done:\n1. Run [lint/typecheck/test command]\n2. Confirm it passes — if it fails, fix it before returning.\n3. Return:\n   - What you changed (file + line range)\n   - What you ran to verify\n   - Pass/fail result\n   - Any deviations from the plan and why",
+      "rules": [
+        "Pass the exact plan from coder-2 with file:line numbers — coder-3 is not an explorer.",
+        "Always require a verification step (lint, typecheck, or test run) before the agent returns.",
+        "If the plan has a blocking gap, coder-3 should stop and report — not guess.",
+        "Receive only the summary of changes and verification result, not the full tool output.",
+        "If a step fails after 2 attempts, escalate to the orchestrator rather than looping infinitely."
+      ],
+      "whenToUse": [
+        "Third step in the AFLIZ-code-builder loop, after a coder-2 plan is approved",
+        "Executing a single, well-scoped unit of work from an agreed plan",
+        "Full chain: coder-1 → coder-2 → **coder-3** → tester-2"
+      ],
+      "readOnly": false,
+      "tools": [
+        "fs:read",
+        "fs:write",
+        "shell:allowlisted"
+      ],
+      "profile": "balanced",
+      "requires": [],
+      "source": "harness-team-2/assistant/agents/coder-3.md",
+      "core": true,
+      "legacy": [
+        "coder",
+        "h1-implement",
+        "h2-coder-3"
+      ],
+      "variants": [
+        {
+          "team": "h1",
+          "source": "harness-team-1/agents/implement.md",
+          "description": "Use this template when you need an agent to execute a well-scoped implementation task in an isolated context. The implement agent writes code and must verify before returning.",
+          "template": "Implement the following change. You have everything you need below — do not explore the broader codebase unless a specific gap prevents you from proceeding.\n\nTask: [one sentence describing what to build or fix]\n\nFiles to change:\n- [path/to/file.ts:42] — [what to change here]\n- [path/to/other.ts:17] — [what to change here]\n\nImplementation notes:\n- [Specific constraint or pattern to follow]\n- [Existing utility to reuse: path/to/util.ts:functionName]\n- [What NOT to do]\n\nWhen done:\n1. Run [test command or lint command]\n2. Confirm it passes\n3. Return: what you changed (file + line), what you ran to verify, result\n\nDo not refactor beyond the task scope. Do not add comments explaining what the code does.",
+          "rules": [
+            "Provide exact file paths and line numbers. \"Implement agent\" is not an explorer — give it a map.",
+            "Name the utility functions or patterns it should reuse to prevent reinvention.",
+            "Always require verification (tests, lint, type check) before the agent returns.",
+            "Receive only the summary of changes and the verification result — not the full output of every tool call.",
+            "If the task is too large for one agent, split it: one agent per logical unit of work."
+          ],
+          "whenToUse": [
+            "Executing a plan that's already been designed and approved",
+            "Making a scoped, well-understood change to a known set of files",
+            "Parallelizing independent implementation tasks across multiple agents"
+          ]
+        }
+      ],
+      "duplicates": []
+    },
+    {
+      "key": "verify",
+      "name": "Verify",
+      "icon": "flask",
+      "team": "h2",
+      "description": "Use this agent to run tests and verify a coder-3 implementation is correct and complete. Tester-2 does NOT write code — it runs, observes, and reports.",
+      "template": "Verify the following implementation and report the result.\n\nTicket: [TICKET-ID or \"none\"]\nWhat was implemented: [one sentence from coder-3 summary]\n\nFiles changed:\n- [file:line-range — what changed]\n\nVerification steps:\n1. Run the project's test suite for affected files: [test command]\n2. Run lint + typecheck: [lint/typecheck command]\n3. Exercise the golden path manually if there is no automated test:\n   - [step 1]\n   - [step 2]\n4. Check for regressions in adjacent behavior: [what to watch]\n\nReturn:\n- Test command run + result (pass / fail / count)\n- Lint/typecheck result\n- Manual verification: what you did and what you observed\n- Regressions found: yes/no — if yes, describe\n- Overall verdict: PASS or FAIL\n  - PASS: implementation is correct and tests pass\n  - FAIL: describe the specific failure so coder-3 can fix it\n\nIf you cannot run the tests (no test harness, missing env), say so explicitly — do not claim PASS.",
+      "rules": [
+        "Pass the exact list of changed files from coder-3 so the agent knows what to target.",
+        "Always require the agent to run actual commands — static inspection is not verification.",
+        "On FAIL, include the exact error output so coder-3 can act on it without re-running.",
+        "If the test environment is broken (not a code bug), report that as a separate issue — do not loop coder-3.",
+        "A PASS with zero test coverage is weak. Flag this in the report so it can be tracked."
+      ],
+      "whenToUse": [
+        "Fourth step in the AFLIZ-code-builder loop, after coder-3 returns",
+        "Whenever you need independent verification before merging or reporting done",
+        "Full chain: coder-1 → coder-2 → coder-3 → **tester-2**"
+      ],
+      "readOnly": true,
+      "tools": [
+        "fs:read",
+        "shell:allowlisted"
+      ],
+      "profile": "private-local",
+      "requires": [],
+      "source": "harness-team-2/assistant/agents/tester-2.md",
+      "core": true,
+      "legacy": [
+        "tester",
+        "h2-tester-2"
+      ],
+      "variants": [],
+      "duplicates": []
+    },
+    {
+      "key": "review",
+      "name": "Review",
+      "icon": "shield",
+      "team": "h2",
+      "description": "Use this template when you need an agent to review an open GitHub PR for correctness, simplification, and reuse. The review agent reads code and posts findings — it does NOT make code changes.",
+      "template": "Review the following GitHub pull request and report findings.\n\nPR: [PR number or URL]\nRepo: [owner/repo]\nFocus areas: [correctness | simplification | security | all]\n\nSteps:\n1. Fetch the PR diff: `gh pr diff <number>`\n2. Fetch PR metadata: `gh pr view <number>`\n3. Review the diff for:\n   - Correctness bugs — logic errors, unhandled nulls, race conditions, off-by-one\n   - Reuse — does this duplicate something that already exists in the repo?\n   - Simplification — is there a shorter, clearer way to express the same logic?\n   - Security — obvious injection, auth bypass, or data-exposure issues\n4. Optionally post findings as inline comments: `gh pr review <number> --comment --body \"<findings>\"`\n\nReturn a numbered list of findings. For each:\n- File and line reference\n- What the issue is (one sentence)\n- Why it matters (one sentence)\n- Suggested fix (one line or a short description)\n\nIf there are no significant findings, say so in one sentence.\nDo NOT flag style preferences, naming opinions, or hypothetical future issues.",
+      "rules": [
+        "Pass the PR number and repo explicitly — do not let the agent guess from git state.",
+        "Default focus is **all** unless the PR is large; then narrow to **correctness** first.",
+        "The agent reports findings only — it does NOT apply fixes. Spawn an implement agent for that.",
+        "Cap findings at the top 5 most impactful. A review with 20 nits is noise.",
+        "When used standalone, confirm with the user before posting comments — they are visible to all collaborators. When called from `pr-review-cycle`, skip this check — the orchestrator handles confirmation upfront."
+      ],
+      "whenToUse": [
+        "After `pr-create` agent opens a PR and before it is merged",
+        "When asked to \"review PR #N\" or \"check this PR before merging\"",
+        "As the fourth step in the full chain: explore → plan → implement → pr-create → **pr-review**"
+      ],
+      "readOnly": true,
+      "tools": [
+        "fs:read"
+      ],
+      "profile": "review-only",
+      "requires": [
+        "GitHub CLI (gh)"
+      ],
+      "source": "harness-team-2/assistant/agents/pr-review.md",
+      "core": true,
+      "legacy": [
+        "security",
+        "h1-pr-review",
+        "h2-pr-review"
+      ],
+      "variants": [],
+      "duplicates": [
+        "harness-team-1/agents/pr-review.md"
+      ]
+    },
+    {
+      "key": "fix",
+      "name": "Fix review findings",
+      "icon": "bandage",
+      "team": "h2",
+      "description": "Use this template when you need an agent to apply fixes from a PR review. The pr-fix agent reads review comments, makes targeted code changes, and pushes — it does NOT open new PRs or change scope beyond the listed findings.",
+      "template": "Fix the following review findings on PR #[number] and push the changes.\n\nPR: [PR number or URL]\nBranch: [head branch name — the branch to commit fixes onto]\n\nFindings to fix:\n1. [review-comment-id] [File:line — what the issue is — suggested fix]\n2. [review-comment-id] [File:line — what the issue is — suggested fix]\n3. [review-comment-id] [General issue not tied to a line — suggested fix]\n\nSteps:\n1. Check out the PR branch if not already on it: `git checkout <branch>`\n2. Run `git status` — confirm working tree is clean before starting.\n3. Apply each fix in order. Make only the change described — do not refactor surrounding code.\n4. Run any available lint or test command to verify nothing is broken.\n5. Commit with: `git commit -m \"[TICKET-ID] <short description of what was fixed>\"`\n6. Push: `git push`\n7. Capture the commit SHA: `git rev-parse HEAD`\n8. For each finding, reply to its review comment with the fix commit:\n   - Inline comment: `gh api repos/<owner>/<repo>/pulls/comments/<review-comment-id>/replies --method POST --field body=\"Fixed in <sha>\"`\n   - General comment: `gh pr comment <PR_NUMBER> --body \"Fixed in <sha> (re: #<comment-id>)\"`\n\nReturn: one line per fix — file changed, what was changed, commit SHA, and comment URL confirming the reply was posted.",
+      "rules": [
+        "List findings verbatim from the review — do not paraphrase or expand scope.",
+        "Always include the review comment ID for each finding so replies can be threaded correctly.",
+        "One commit per pr-fix run. Do not split fixes across multiple commits unless explicitly asked.",
+        "Post the fix reply AFTER push — the commit SHA must exist on the remote before linking it.",
+        "For inline review comments use the `pulls/comments/<id>/replies` endpoint; for general PR comments use `gh pr comment <PR_NUMBER>` — GitHub issues comments have no reply threading.",
+        "If a fix conflicts with existing code in an unexpected way, stop and report — do not guess.",
+        "This agent does NOT re-open or create new PRs. The existing PR updates automatically on push."
+      ],
+      "whenToUse": [
+        "After `pr-review` agent posts findings and you want them applied automatically",
+        "When the user says \"fix the review comments\" on an open PR",
+        "Full chain: explore → plan → implement → pr-create → pr-review → **pr-fix**"
+      ],
+      "readOnly": false,
+      "tools": [
+        "fs:read",
+        "fs:write",
+        "shell:allowlisted"
+      ],
+      "profile": "balanced",
+      "requires": [
+        "GitHub CLI (gh)",
+        "git push"
+      ],
+      "source": "harness-team-2/assistant/agents/pr-fix.md",
+      "core": false,
+      "legacy": [
+        "h1-pr-fix",
+        "h2-pr-fix"
+      ],
+      "variants": [],
+      "duplicates": [
+        "harness-team-1/agents/pr-fix.md"
+      ]
+    },
+    {
+      "key": "pr",
+      "name": "Create pull request",
+      "icon": "⇪",
+      "team": "h1",
+      "description": "Use this template when you need an agent to open a GitHub pull request from the current branch. The PR agent reads git state and calls `gh pr create` — it does NOT make code changes.",
+      "template": "Open a GitHub pull request for the current branch.\n\nContext:\n- Base branch: [main | develop | feature/trunk]\n- Ticket / issue ref: [TICKET-ID or \"none\"]\n- One-line summary of the change: [what this PR accomplishes]\n\nSteps:\n1. Run `git status` — confirm working tree is clean. If not, stop and report uncommitted files.\n2. Run `git log <base>..<current> --oneline` to list commits being added.\n3. Run `git diff <base>...HEAD` to understand all changes.\n4. Push the branch if it has no upstream: `git push -u origin HEAD`.\n5. Create the PR with:\n\ngh pr create --title \"<title>\" --body \"$(cat <<'EOF'\n## Summary\n- <bullet>\n- <bullet>\n\n## Test plan\n- [ ] <how to verify this works>\n\nGenerated with [Claude Code](https://claude.com/claude-code)\nEOF\n)\"\n\nReturn: the PR URL and the title you used.",
+      "rules": [
+        "Always pass the correct **base branch** — defaulting to `main` when it should be `develop` creates noise.",
+        "The title must be under 70 characters and reference the ticket ID when one exists.",
+        "The summary bullets describe **why**, not just what. \"Add retry logic so deploys survive flaky network\" beats \"Add retry logic\".",
+        "The test plan must be actionable — a reviewer should be able to follow it without asking questions.",
+        "Do not push or open the PR if `git status` shows uncommitted changes. Report back instead.",
+        "Never force-push (`--force`) without explicit instruction from the user."
+      ],
+      "whenToUse": [
+        "After a plan → implement cycle is complete and verified",
+        "When the user asks to \"open a PR\" or \"submit this for review\"",
+        "When automating end-to-end feature delivery via a chain of sub-agents (explore → plan → implement → **create-pr**)"
+      ],
+      "readOnly": true,
+      "tools": [
+        "fs:read"
+      ],
+      "profile": "fast",
+      "requires": [
+        "GitHub CLI (gh)",
+        "git push"
+      ],
+      "source": "harness-team-1/agents/pr-create.md",
+      "core": false,
+      "legacy": [
+        "h1-pr-create"
+      ],
+      "variants": [],
+      "duplicates": []
+    },
+    {
+      "key": "requirements",
+      "name": "Requirements",
+      "icon": "clipboard-list",
+      "team": "h2",
+      "description": "Use this agent to extract and structure requirements from a ticket, brief, or user story. PM-Agent-1 does NOT write code or create tasks — it produces a requirements document. Model: claude-opus-4-8",
+      "template": "Read the following ticket/brief and produce a structured requirements document.\n\nSource: [Linear ticket | Slack thread | user story | meeting notes]\nInput: [paste the raw content here]\n\nExtract and structure:\n\n1. Goal — What is the desired outcome in one sentence?\n2. User / Stakeholder — Who is this for and what do they need?\n3. Acceptance criteria — Numbered list of specific, testable conditions that define \"done\"\n4. Out of scope — What are we explicitly NOT doing in this ticket?\n5. Dependencies — Other tickets, services, or people this work depends on\n6. Open questions — Anything ambiguous that needs a decision before work starts\n\nFormat the output as a structured markdown document.\nFlag any acceptance criterion that is vague or untestable — it must be resolved before pm-agent-2 writes tasks.\nKeep the total output under 600 words.",
+      "rules": [
+        "Feed the raw ticket/brief content directly — do not pre-filter or summarize before passing it in.",
+        "All acceptance criteria must be testable. \"Should be fast\" is not a criterion; \"p95 latency under 200ms\" is.",
+        "Flag open questions explicitly — the orchestrator must route them to a human before pm-agent-2 runs.",
+        "If the source is a Linear ticket with images, fetch them first: `linear fetch-images TICKET-ID`."
+      ],
+      "whenToUse": [
+        "First step in the AFLIZ-pm-orchestrator loop when a new ticket arrives",
+        "Before any implementation begins — requirements must be locked before planning",
+        "Full chain: **pm-agent-1** → pm-agent-2 → human review → AFLIZ-code-builder"
+      ],
+      "readOnly": true,
+      "tools": [
+        "fs:read"
+      ],
+      "profile": "balanced",
+      "requires": [
+        "Linear CLI",
+        "chat webhooks (Slack / Teams / Telegram)"
+      ],
+      "source": "harness-team-2/assistant/agents/pm-agent-1.md",
+      "core": false,
+      "legacy": [
+        "h2-pm-agent-1"
+      ],
+      "variants": [],
+      "duplicates": []
+    },
+    {
+      "key": "tasks",
+      "name": "Task breakdown",
+      "icon": "folders",
+      "team": "h2",
+      "description": "Use this agent to convert a requirements document (from pm-agent-1) into a concrete, prioritised task list. PM-Agent-2 does NOT write code — it produces an implementation plan. LLM options (choose based on task complexity): - Cloud LLM — claude-opus-4-8: deep reasoning, complex multi-service tasks - Service LLM — claude-sonnet-4-6: standard features and bug fixes - Local LLM — fast turnaround, simple/well-scoped tasks only",
+      "template": "Convert the following requirements document into an ordered task list ready for AFLIZ-code-builder.\n\nRequirements document (from pm-agent-1):\n[paste pm-agent-1 output here]\n\nProduce a task list where each task is:\n- ID: T-1, T-2, ...\n- Title: [imperative, under 10 words]\n- Files to change: [specific file paths if known, otherwise \"TBD — coder-1 will locate\"]\n- Acceptance test: [the specific acceptance criterion this task satisfies]\n- Blocked by: [T-N if this task depends on another, otherwise \"none\"]\n- Effort estimate: [XS | S | M | L — relative to team baseline]\n\nOrder tasks by dependency and then by risk (highest risk first within a tier).\n\nAlso produce:\n- Recommended LLM tier for each task (Cloud / Service / Local) based on complexity\n- A one-paragraph rollout note: are these changes safe to ship incrementally, or must they land together?\n\nKeep the total output under 700 words.",
+      "rules": [
+        "Only run pm-agent-2 after pm-agent-1 has returned a requirements document with no open questions.",
+        "Task IDs must be stable once created — do not renumber if tasks are added or removed.",
+        "Each task must map to at least one acceptance criterion. Tasks with no acceptance criterion are cut.",
+        "The LLM tier recommendation exists to control cost — prefer Service/Local where Cloud is not needed."
+      ],
+      "whenToUse": [
+        "Second step in the AFLIZ-pm-orchestrator loop, after pm-agent-1 produces a requirements document",
+        "When converting a product brief into sprint-ready tasks",
+        "Full chain: pm-agent-1 → **pm-agent-2** → human review → AFLIZ-code-builder"
+      ],
+      "readOnly": true,
+      "tools": [
+        "fs:read"
+      ],
+      "profile": "balanced",
+      "requires": [],
+      "source": "harness-team-2/assistant/agents/pm-agent-2.md",
+      "core": false,
+      "legacy": [
+        "h2-pm-agent-2"
+      ],
+      "variants": [],
+      "duplicates": []
+    },
+    {
+      "key": "configure",
+      "name": "Configure",
+      "icon": "settings",
+      "team": "h2",
+      "description": "Use this agent to configure the LLM provider for the harness — either a cloud service or a locally-running model. Config-Agent writes `domain/llm-config.json` and validates the chosen provider is reachable.",
+      "template": "Configure the LLM provider for the AFLIZ harness.\n\nMODE: [cloud | local]\n\n--- If MODE == cloud ---\nPROVIDER: [anthropic | openai | azure-openai | bedrock | vertexai]\nMODELS:\n  - orchestrator:  [model ID for high-reasoning tasks, e.g. claude-opus-4-8]\n  - coder:         [model ID for implementation tasks, e.g. claude-sonnet-4-6]\n  - fast:          [model ID for lightweight tasks, e.g. claude-haiku-4-5-20251001]\n\n--- If MODE == local ---\nRUNTIME:       [ollama | lmstudio]\nBASE_URL:      [e.g. http://localhost:11434 for Ollama, http://localhost:1234 for LM Studio]\nMODELS:\n  - orchestrator:  [local model name, e.g. llama3.1:70b]\n  - coder:         [local model name, e.g. llama3.1:8b]\n  - fast:          [local model name, e.g. phi3:mini]\n\n---\n\nSteps:\n\n1. Detect provider availability\n   - Cloud: check that the required API key env var is set:\n     - anthropic  → ANTHROPIC_API_KEY\n     - openai     → OPENAI_API_KEY\n     - azure      → AZURE_OPENAI_API_KEY + AZURE_OPENAI_ENDPOINT\n     - bedrock    → AWS_ACCESS_KEY_ID + AWS_SECRET_ACCESS_KEY + AWS_REGION\n     - vertexai   → GOOGLE_APPLICATION_CREDENTIALS + VERTEXAI_PROJECT\n   - Local: confirm the runtime is running:\n     - ollama     → curl -s http://localhost:11434/api/tags\n     - lmstudio   → curl -s http://localhost:1234/v1/models\n   If any check fails → stop and report which credential or service is missing.\n\n2. Validate the chosen models exist\n   - Cloud: list available models from the provider API and confirm each model ID is valid.\n   - Local (ollama): run `ollama list` and confirm each model name appears.\n   - Local (lmstudio): call GET /v1/models and confirm each model ID appears.\n   If a model is not found → report the exact model name that failed and list what is available.\n\n3. Test connectivity with a minimal call\n   Send a single short prompt (\"ping\") to the orchestrator model.\n   Expect a response within 10 seconds. If it times out → stop and report.\n\n4. Write domain/llm-config.json\n   Write (or overwrite) the file with this schema:\n\n   {\n     \"mode\": \"[cloud | local]\",\n     \"provider\": \"[provider name or runtime]\",\n     \"baseUrl\": \"[base URL if local, omit if cloud]\",\n     \"models\": {\n       \"orchestrator\": \"[model ID]\",\n       \"coder\":        \"[model ID]\",\n       \"fast\":         \"[model ID]\"\n     }\n   }\n\n5. Report\n   - Mode and provider\n   - Model assigned to each role (orchestrator / coder / fast)\n   - Connectivity test: pass / fail\n   - Path written: domain/llm-config.json",
+      "rules": [
+        "Never hard-code API keys in `llm-config.json` — reference env var names only.",
+        "If the connectivity test fails, do not write `llm-config.json` — a broken config is worse than no config.",
+        "Local models are free but slower for orchestration. Prefer `llama3.1:70b` or larger for the orchestrator role.",
+        "After writing the config, other agents automatically pick up model assignments from `domain/llm-config.json`."
+      ],
+      "whenToUse": [
+        "First-time harness setup after `AFLIZ-configuration-agent` completes",
+        "When switching from cloud to local (or vice versa) for cost or latency reasons",
+        "When adding a new cloud provider or upgrading model versions",
+        "Invoked automatically by `AFLIZ-configuration-agent` Step 2 (LLM setup phase)"
+      ],
+      "readOnly": false,
+      "tools": [
+        "fs:read",
+        "fs:write",
+        "shell:allowlisted"
+      ],
+      "profile": "fast",
+      "requires": [
+        "network / provider credentials"
+      ],
+      "source": "harness-team-2/assistant/agents/config-agent.md",
+      "core": false,
+      "legacy": [
+        "h2-config-agent"
+      ],
+      "variants": [],
+      "duplicates": []
+    },
+    {
+      "key": "notify",
+      "name": "Notify",
+      "icon": "bell",
+      "team": "h2",
+      "description": "Use this agent to send a notification to one or more channels when an agent loop completes, fails, or requires human attention. Supported channels: Slack · Microsoft Teams · Telegram",
+      "template": "Send the following notification.\n\nEvent: [loop-complete | loop-failed | human-review-needed | pr-ready | deploy-done]\nMessage: [the notification text — one to three sentences max]\nChannel: [slack | teams | telegram | all]\n\nChannel targets:\n- Slack webhook: ${SLACK_WEBHOOK_URL}\n- Teams webhook: ${TEAMS_WEBHOOK_URL}\n- Telegram: bot token ${TELEGRAM_BOT_TOKEN}, chat ID ${TELEGRAM_CHAT_ID}\n\nSteps:\n1. For each enabled channel, send the message using the appropriate method below.\n2. Report which channels received the notification and any that failed.\n\n--- Slack ---\ncurl -s -X POST \"$SLACK_WEBHOOK_URL\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"text\": \"[EVENT] [MESSAGE]\"}'\n\n--- Teams ---\ncurl -s -X POST \"$TEAMS_WEBHOOK_URL\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"text\": \"[EVENT] [MESSAGE]\"}'\n\n--- Telegram ---\ncurl -s \"https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage\" \\\n  -d \"chat_id=${TELEGRAM_CHAT_ID}\" \\\n  --data-urlencode \"text=[EVENT] [MESSAGE]\"\n\nReturn: sent-to channels, any errors, and the exact message delivered.",
+      "rules": [
+        "Only send if the relevant env var is set — skip silently if not configured, do not error.",
+        "Keep message text under 280 characters so it renders well in all channels.",
+        "Always prefix the message with the event type so recipients can parse it at a glance.",
+        "Do not include sensitive data (tokens, secrets, internal IPs) in notification text."
+      ],
+      "whenToUse": [
+        "Final step in AFLIZ-review-orchestrator and AFLIZ-code-builder after a loop completes",
+        "When an agent loop encounters a blocker requiring human intervention",
+        "When a PR is ready for human review after automated fixes are applied"
+      ],
+      "readOnly": true,
+      "tools": [
+        "fs:read"
+      ],
+      "profile": "fast",
+      "requires": [
+        "chat webhooks (Slack / Teams / Telegram)",
+        "network / provider credentials"
+      ],
+      "source": "harness-team-2/assistant/agents/notification-agent.md",
+      "core": false,
+      "legacy": [
+        "h2-notification-agent"
+      ],
+      "variants": [],
+      "duplicates": []
+    }
+  ],
+  "loops": [
+    {
+      "key": "pm",
+      "name": "pm-orchestrator",
+      "command": "afliz pm",
+      "description": "Converts a ticket or brief into a human-approved implementation plan. Runs requirements gathering and task breakdown before any code is written.",
+      "outcome": "Approved plan ready for AFLIZ-code-builder",
+      "chain": [
+        "pm-agent-1",
+        "pm-agent-2",
+        "human review"
+      ],
+      "whenToRun": [
+        "When a new ticket arrives and implementation work is about to begin",
+        "When requirements are ambiguous and need to be structured before planning",
+        "Before running AFLIZ-code-builder for any non-trivial task"
+      ],
+      "options": [
+        {
+          "flag": "--source",
+          "value": "source",
+          "description": "linear | slack | text  — where the ticket comes from"
+        },
+        {
+          "flag": "--ticket",
+          "value": "id",
+          "description": "Ticket ID (e.g. NOOPS-42). Use \"none\" for raw text briefs."
+        }
+      ],
+      "source": "harness-team-2/assistant/commands/AFLIZ-pm-orchestrator.md"
+    },
+    {
+      "key": "build",
+      "name": "code-builder",
+      "command": "afliz build",
+      "description": "Fully automated code-building loop. Takes a ticket + task list and runs the full explore → plan → implement → verify cycle without human intervention.",
+      "outcome": null,
+      "chain": [
+        "coder-1",
+        "coder-2",
+        "coder-3",
+        "tester-2"
+      ],
+      "whenToRun": [
+        "After AFLIZ-pm-orchestrator produces an approved task list",
+        "When the user says \"build ticket [TICKET-ID]\" or \"implement T-N\"",
+        "For well-scoped tasks with clear acceptance criteria and no unresolved open questions"
+      ],
+      "options": [
+        {
+          "flag": "--ticket",
+          "value": "id",
+          "description": "Ticket ID (e.g. NOOPS-42)"
+        },
+        {
+          "flag": "--task",
+          "value": "description",
+          "description": "Task title and acceptance test from pm output (optional — Claude will ask if omitted)"
+        },
+        {
+          "flag": "--max-fix-rounds",
+          "value": "n",
+          "description": "Max tester-2 fix iterations before escalating (default: 3)"
+        }
+      ],
+      "source": "harness-team-2/assistant/commands/AFLIZ-code-builder.md"
+    },
+    {
+      "key": "review",
+      "name": "review-orchestrator",
+      "command": "afliz review",
+      "description": "Runs the full PR review → fix loop and notifies when done. Stops for human sign-off before merge.",
+      "outcome": null,
+      "chain": [
+        "pr-review",
+        "pr-review (pass 2 if needed)",
+        "pr-fix",
+        "notification-agent",
+        "human"
+      ],
+      "whenToRun": [
+        "After AFLIZ-code-builder completes and a PR has been created",
+        "When the user says \"review and fix PR #N\"",
+        "As the final step in a full delivery chain: pm-orchestrator → code-builder → **review-orchestrator**"
+      ],
+      "options": [
+        {
+          "flag": "--pr",
+          "value": "number",
+          "description": "PR number (e.g. 17)"
+        },
+        {
+          "flag": "--ticket",
+          "value": "id",
+          "description": "Ticket ID (e.g. NOOPS-42)"
+        },
+        {
+          "flag": "--max-rounds",
+          "value": "n",
+          "description": "Max review → fix cycles before escalating (default: 2)"
+        }
+      ],
+      "source": "harness-team-2/assistant/commands/AFLIZ-review-orchestrator.md"
+    },
+    {
+      "key": "aiops",
+      "name": "aiops-agent-loop",
+      "command": "afliz aiops",
+      "description": "Autonomous observe-act-notify loop for operational tasks. Runs on a schedule or trigger, checks system state, applies fixes if needed, and sends a notification.",
+      "outcome": null,
+      "chain": [
+        "observe",
+        "analyze",
+        "act (if needed)",
+        "notify"
+      ],
+      "whenToRun": [
+        "On a cron schedule for routine operational checks (deployments, service health, queue depth)",
+        "When triggered by a monitoring alert or CI failure",
+        "For any \"keep watching and fix if X happens\" workflow"
+      ],
+      "options": [
+        {
+          "flag": "--scope",
+          "value": "description",
+          "description": "What to observe (e.g. \"CI pipeline for main\", \"queue depth on payments-worker\")"
+        },
+        {
+          "flag": "--fix-allowed",
+          "value": "bool",
+          "description": "true | false — whether fixes may be applied autonomously (default: false)"
+        },
+        {
+          "flag": "--notify",
+          "value": "channel",
+          "description": "slack | teams | telegram  (default: slack)"
+        },
+        {
+          "flag": "--interval",
+          "value": "seconds",
+          "description": "Seconds between loop iterations (default: 300)"
+        },
+        {
+          "flag": "--max-iter",
+          "value": "n",
+          "description": "Hard cap on iterations to prevent runaway loops (default: 12)"
+        }
+      ],
+      "source": "harness-team-2/assistant/commands/AFLIZ-aiops-agent-loop.md"
+    },
+    {
+      "key": "configure",
+      "name": "configuration-agent",
+      "command": "afliz configure",
+      "description": "Validates and configures the harness for a new project. Run this once when adopting the AFLIZ harness in a codebase.",
+      "outcome": null,
+      "chain": [],
+      "whenToRun": [
+        "First time setting up the harness in a new project",
+        "After cloning this repository into a new workspace",
+        "When troubleshooting harness issues (hooks not firing, MCP not connecting)"
+      ],
+      "options": [
+        {
+          "flag": "--project-dir",
+          "value": "path",
+          "description": "Project root (default: .)"
+        },
+        {
+          "flag": "--linter",
+          "value": "tool",
+          "description": "biome | eslint | ruff | none  (default: none)"
+        },
+        {
+          "flag": "--type-checker",
+          "value": "tool",
+          "description": "tsc | pyright | none          (default: none)"
+        },
+        {
+          "flag": "--mcp",
+          "value": "servers",
+          "description": "Comma-separated: github,linear,filesystem,none (default: none)"
+        },
+        {
+          "flag": "--notify",
+          "value": "channels",
+          "description": "Comma-separated: slack,teams,telegram,none (default: none)"
+        },
+        {
+          "flag": "--llm",
+          "value": "mode",
+          "description": "cloud | local  (default: cloud)"
+        },
+        {
+          "flag": "--provider",
+          "value": "name",
+          "description": "anthropic | openai | azure-openai | ollama | lmstudio"
+        },
+        {
+          "flag": "--base-url",
+          "value": "url",
+          "description": "Required for local runtimes and Azure"
+        },
+        {
+          "flag": "--model-orchestrator",
+          "value": "id",
+          "description": "Model for planning/reasoning tasks"
+        },
+        {
+          "flag": "--model-coder",
+          "value": "id",
+          "description": "Model for implementation/review tasks"
+        },
+        {
+          "flag": "--model-fast",
+          "value": "id",
+          "description": "Model for lightweight tasks"
+        }
+      ],
+      "source": "harness-team-2/assistant/commands/AFLIZ-configuration-agent.md"
+    }
+  ],
+  "skills": [
+    {
+      "key": "code-review",
+      "team": "h2",
+      "name": "code-review",
+      "body": "# Skill: code-review\n\n**Trigger**: Use when asked to review code, a diff, or a PR for correctness and quality.\n\n## Effort levels\n\n- `low` / `medium` — fewer, high-confidence findings only\n- `high` — broader coverage, may include uncertain findings\n- `ultra` — deep multi-agent review (spawns pr-review agent, posts inline PR comments)\n\nDefault: `medium`\n\n## What to check\n\n1. **Correctness** — logic errors, unhandled nulls, race conditions, off-by-one errors\n2. **Reuse** — does this duplicate something that already exists?\n3. **Simplification** — is there a shorter, clearer way to express the same logic?\n4. **Security** — obvious injection, auth bypass, or data-exposure issues (OWASP Top 10)\n\n## What NOT to flag\n\n- Style preferences or naming opinions\n- Hypothetical future issues (\"what if someone does X someday\")\n- Findings already addressed in a prior review round\n\n## What to return\n\nFor each finding:\n- File and line reference\n- What the issue is (one sentence)\n- Why it matters (one sentence)\n- Suggested fix (one line or a short description)\n\nCap findings at the 5 most impactful. A review with 20 nits is noise.\n\n## Posting findings\n\n- `--comment` flag: post findings as inline PR comments via `gh pr review`\n- `--fix` flag: apply findings to the working tree after review\n- No flag: return findings as text only",
+      "source": "harness-team-2/assistant/skills/code-review.md",
+      "variants": [
+        {
+          "source": ".claude/skills/code-review.md",
+          "body": "# Skill: code-review\n\n**Trigger**: Use this skill when asked to review code or a diff for bugs, simplifications, or cleanups.\n\n## What to do\n\n1. Run `git diff main...HEAD` (or the relevant range) to get the full changeset.\n2. Review for:\n   - **Correctness bugs** — logic errors, off-by-one, unhandled nulls, race conditions\n   - **Reuse** — does this duplicate something that already exists?\n   - **Simplification** — is there a shorter, clearer way to express the same logic?\n   - **Efficiency** — obvious algorithmic or I/O inefficiencies\n3. Do NOT flag style preferences, naming opinions, or hypothetical future issues.\n4. Do NOT fix issues unless the user asks — report only.\n\n## What to return\n\nA numbered list of findings. For each:\n\n- File and line reference\n- What the issue is (one sentence)\n- Why it matters (one sentence)\n- Suggested fix (one line of code or a description)\n\nIf there are no significant findings, say so in one sentence.\n\n## Effort levels\n\n- **low**: High-confidence bugs only (definite crashes, data loss, security issues)\n- **medium** (default): Bugs + obvious reuse/simplification wins\n- **high**: Everything above + uncertain findings flagged as \"possible\""
+        }
+      ],
+      "duplicates": []
+    },
+    {
+      "key": "verify",
+      "team": "h2",
+      "name": "verify",
+      "body": "# Skill: verify\n\n**Trigger**: Run after implementing any feature or fix before reporting the task complete.\n\n## What to do\n\n1. Identify the primary entry point for the change (CLI command, endpoint, UI action, test).\n2. Run the app or the relevant subset of tests — do not rely on lint/typecheck alone.\n3. Exercise the golden path for the feature.\n4. Exercise at least one edge case or error path.\n5. Watch for regressions in adjacent behavior.\n\n## What to return\n\n- What you ran and what you observed (one sentence per scenario)\n- Whether it behaved as expected\n- Any regressions or unexpected behavior\n- If you could not run the feature (no server, no test harness), say so explicitly — do not claim success\n\n## Rules\n\n- Never report a task complete without running the code.\n- Type checks and linters verify code correctness, not behavior correctness.\n- If the feature needs a browser or UI, describe what you see or use a screenshot.",
+      "source": "harness-team-2/assistant/skills/verify.md",
+      "variants": [
+        {
+          "source": ".claude/skills/verify.md",
+          "body": "# Skill: verify\n\n**Trigger**: Use this skill after implementing any feature or fix before reporting the task complete.\n\n## What to do\n\n1. Identify the primary entry point for the change (CLI command, server endpoint, UI action, test).\n2. Run the app or the relevant subset of tests — do not just run type checks.\n3. Exercise the golden path for the feature.\n4. Exercise at least one edge case or error path.\n5. Watch for regressions in adjacent behavior.\n\n## What to return\n\n- What you ran and what you observed (one sentence per scenario)\n- Whether it behaved as expected\n- Any regressions or unexpected behavior found\n- If you could not run the feature (no server, no test harness), say so explicitly — do not claim success\n\n## Rules\n\n- Never report a task complete without running the code.\n- Type checks and linters verify correctness of code, not correctness of behavior.\n- If the feature requires a browser or UI, use a screenshot or describe what you see."
+        }
+      ],
+      "duplicates": []
+    },
+    {
+      "key": "security-review",
+      "team": "core",
+      "name": "security-review",
+      "body": "# Skill: security-review\n\n**Trigger**: Use this skill when asked to review code for security vulnerabilities, especially before merging auth, API, or data-handling changes.\n\n## What to do\n\n1. Get the changeset: `git diff main...HEAD`\n2. Check for OWASP Top 10 issues relevant to the changed code:\n   - **Injection** — SQL, command, LDAP, XSS via unsanitized input\n   - **Broken auth** — hardcoded secrets, weak tokens, missing expiry\n   - **Sensitive data exposure** — secrets in logs, plaintext storage, unencrypted transport\n   - **Insecure direct object references** — missing ownership checks on IDs\n   - **Security misconfiguration** — debug flags in prod, overly permissive CORS, exposed stack traces\n   - **Vulnerable dependencies** — newly added packages with known CVEs\n3. Check system boundaries: only validate at entry points (user input, external API responses).\n4. Flag issues, not style. Do not flag hypothetical threats without a realistic attack path.\n\n## What to return\n\nA numbered list of findings. For each:\n\n- Vulnerability type (OWASP category)\n- File and line reference\n- Attack scenario (one sentence: \"an attacker could...\")\n- Recommended fix\n\nConclude with: **PASS** (no significant findings), **WARN** (low-severity findings only), or **FAIL** (at least one high-severity finding that must be fixed before merge).",
+      "source": ".claude/skills/security-review.md",
+      "variants": [],
+      "duplicates": []
+    },
+    {
+      "key": "sub-agent-dispatch",
+      "team": "core",
+      "name": "sub-agent-dispatch",
+      "body": "# Skill: sub-agent-dispatch\n\n**Trigger**: Use this skill when you need to spawn a sub-agent for a research, planning, or implementation task that should run in an isolated context window.\n\n## Why sub-agents\n\nEach sub-agent gets a fresh context window with high-relevance input only. The dispatching agent sees only the prompt it wrote and the sub-agent's final result — preventing context rot from polluting the parent session.\n\n## How to write a good sub-agent prompt\n\nA well-briefed sub-agent prompt includes:\n\n1. **What you're trying to accomplish and why** — not just the task, but the purpose\n2. **What you've already learned or ruled out** — so the sub-agent doesn't repeat your work\n3. **Specific files, symbols, or paths** if known — saves the sub-agent from blind search\n4. **Constraints** — what tools to use, what NOT to do, expected output format\n5. **Response scope** — \"report in under 200 words\" or \"return only file paths + line numbers\"\n\n## Template\n\n```\n[Context]: I'm working on [goal]. The parent conversation has already [established X / ruled out Y].\n\n[Task]: Your job is to [specific task]. Do NOT [common mistake / out-of-scope action].\n\n[Inputs]: \n- Relevant file: [path:line]\n- Known symbol: [name]\n\n[Output format]: Return [format]. Keep it under [N words / lines].\n```\n\n## Rules\n\n- Never delegate synthesis. Write prompts that prove you understood the problem.\n- Specify whether the sub-agent should write code or only research.\n- Shorter prompts that are precise beat long prompts that are vague.\n- Match agent type to task: `Explore` for search, `Plan` for design, general for implementation.",
+      "source": ".claude/skills/sub-agent-dispatch.md",
+      "variants": [],
+      "duplicates": []
+    }
+  ],
+  "notes": [
+    "harness-team-1/agents/pr-review-cycle.md is an orchestrator → runs as the \"review\" loop",
+    "harness-team-2/assistant/agents/pr-review-cycle.md is an orchestrator → runs as the \"review\" loop",
+    "skipped harness-team-3/accountant-orchestrator-agent.md (empty)"
+  ]
+}
