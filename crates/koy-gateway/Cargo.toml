@@ -20,36 +20,36 @@ default = ["sandbox"]
 sandbox = []
 
 [dependencies]
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 anyhow = "1"
 async-stream = "0.3"
 axum = { version = "0.8", features = ["macros"] }
-base64 = "0.22"
+base64 = "0.23"
 bytes = "1"
 chrono = { version = "0.4", features = ["serde"] }
-dirs = "6"
+dirs = "7"
 dunce = "1"
-ed25519-dalek = { version = "2", features = ["pkcs8", "pem"] }
-fancy-regex = "0.14"
+ed25519-dalek = { version = "3", features = ["pkcs8", "pem"] }
+fancy-regex = "0.21"
 futures = "0.3"
 hex = "0.4"
 libc = "0.2"
-parking_lot = "0.12"
+parking_lot = "0.13"
 percent-encoding = "2"
-rand = "0.8"
+rand = "0.10"
 regex = "1"
 rpassword = "7"
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "gzip"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_yaml = "0.9"
-sha1 = "0.10"
-sha2 = "0.10"
+sha1 = "0.11"
+sha2 = "0.11"
 subtle = "2"
-sysinfo = "0.33"
+sysinfo = "0.40"
 tokio = { version = "1", features = ["full"] }
 tokio-util = "0.7"
-tower-http = { version = "0.6", features = ["cors"] }
+tower-http = { version = "0.7", features = ["cors"] }
 url = "2"
 uuid = { version = "1", features = ["v4"] }
 
